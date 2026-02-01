@@ -105,9 +105,12 @@ public class Utilities {
     /**
      * Escape, but do not replace HTML. The default behaviour is to escape
      * ampersands.
+     * 
+     * @deprecated Use HtmlUtils.escapeHTML() instead
      */
+    @Deprecated
     public static String escapeHTML(String s) {
-        return escapeHTML(s, true);
+        return HtmlUtils.escapeHTML(s, true);
     }
 
     // ------------------------------------------------------------------------
@@ -115,31 +118,32 @@ public class Utilities {
      * Escape, but do not replace HTML.
      * 
      * @param escapeAmpersand
-     *            Optionally escape ampersands (&amp;).
+     *                        Optionally escape ampersands (&amp;).
+     * @deprecated Use HtmlUtils.escapeHTML() instead
      */
+    @Deprecated
     public static String escapeHTML(String s, boolean escapeAmpersand) {
-        // got to do amp's first so we don't double escape
-        if (escapeAmpersand) {
-            s = StringUtils.replace(s, "&", "&amp;");
-        }
-        s = StringUtils.replace(s, "&nbsp;", " ");
-        s = StringUtils.replace(s, "\"", "&quot;");
-        s = StringUtils.replace(s, "<", "&lt;");
-        s = StringUtils.replace(s, ">", "&gt;");
-        return s;
+        return HtmlUtils.escapeHTML(s, escapeAmpersand);
     }
 
+    /**
+     * @deprecated Use HtmlUtils.unescapeHTML() instead
+     */
+    @Deprecated
     public static String unescapeHTML(String str) {
-        return StringEscapeUtils.unescapeHtml4(str);
+        return HtmlUtils.unescapeHTML(str);
     }
 
     // ------------------------------------------------------------------------
     /**
      * Remove occurrences of html, defined as any text between the characters
      * "&lt;" and "&gt;". Replace any HTML tags with a space.
+     * 
+     * @deprecated Use HtmlUtils.removeHTML() instead
      */
+    @Deprecated
     public static String removeHTML(String str) {
-        return removeHTML(str, true);
+        return HtmlUtils.removeHTML(str, true);
     }
 
     /**
@@ -149,46 +153,11 @@ public class Utilities {
      * @param str
      * @param addSpace
      * @return
+     * @deprecated Use HtmlUtils.removeHTML() instead
      */
+    @Deprecated
     public static String removeHTML(String str, boolean addSpace) {
-        if (str == null) {
-            return "";
-        }
-        StringBuilder ret = new StringBuilder(str.length());
-        int start = 0;
-        int beginTag = str.indexOf('<');
-        int endTag = 0;
-        if (beginTag == -1) {
-            return str;
-        }
-
-        while (beginTag >= start) {
-            if (beginTag > 0) {
-                ret.append(str.substring(start, beginTag));
-
-                // replace each tag with a space (looks better)
-                if (addSpace) {
-                    ret.append(" ");
-                }
-            }
-            endTag = str.indexOf('>', beginTag);
-
-            // if endTag found move "cursor" forward
-            if (endTag > -1) {
-                start = endTag + 1;
-                beginTag = str.indexOf('<', start);
-            }
-            // if no endTag found, get rest of str and break
-            else {
-                ret.append(str.substring(beginTag));
-                break;
-            }
-        }
-        // append everything after the last endTag
-        if (endTag > -1 && endTag + 1 < str.length()) {
-            ret.append(str.substring(endTag + 1));
-        }
-        return ret.toString().trim();
+        return HtmlUtils.removeHTML(str, addSpace);
     }
 
     // ------------------------------------------------------------------------
@@ -196,23 +165,24 @@ public class Utilities {
      * Run both removeHTML and escapeHTML on a string.
      * 
      * @param s
-     *            String to be run through removeHTML and escapeHTML.
+     *          String to be run through removeHTML and escapeHTML.
      * @return String with HTML removed and HTML special characters escaped.
+     * @deprecated Use HtmlUtils.removeAndEscapeHTML() instead
      */
+    @Deprecated
     public static String removeAndEscapeHTML(String s) {
-        if (s == null) {
-            return "";
-        } else {
-            return Utilities.escapeHTML(Utilities.removeHTML(s));
-        }
+        return HtmlUtils.removeAndEscapeHTML(s);
     }
 
     // ------------------------------------------------------------------------
     /**
      * Autoformat.
+     * 
+     * @deprecated Use HtmlUtils.autoformat() instead
      */
+    @Deprecated
     public static String autoformat(String s) {
-        return StringUtils.replace(s, "\n", "<br />");
+        return HtmlUtils.autoformat(s);
     }
 
     /**
@@ -320,7 +290,8 @@ public class Utilities {
     }
 
     // --------------------------------------------------------------------------
-    /** Convert string with delimiters to string list.
+    /**
+     * Convert string with delimiters to string list.
      */
     public static List<String> stringToStringList(String instr, String delim) {
         List<String> stringList = new ArrayList<>();
@@ -481,10 +452,10 @@ public class Utilities {
      * is returned
      * 
      * @param password
-     *            Password or other credentials to use in authenticating this
-     *            username
+     *                  Password or other credentials to use in authenticating this
+     *                  username
      * @param algorithm
-     *            Algorithm used to do the digest
+     *                  Algorithm used to do the digest
      * 
      * @return encypted password based on the algorithm.
      */
@@ -911,9 +882,9 @@ public class Utilities {
             // fast-path exclusions quotes and commas are obvious
             // 34 = double-quote, 44 = comma
             switch (c) {
-            case 34:
-            case 44:
-                continue;
+                case 34:
+                case 44:
+                    continue;
             }
 
             if ((33 <= c && c <= 126) || Character.isUnicodeIdentifierPart(c)
@@ -947,7 +918,7 @@ public class Utilities {
      * &lt;pre&gt; and &lt;a href&gt; (and their corresponding end tags).
      * 
      * @param s
-     *            the String to transform
+     *          the String to transform
      * @return the transformed String
      */
     public static String transformToHTMLSubset(String s) {
@@ -1022,7 +993,7 @@ public class Utilities {
      * <P>
      * Return <tt>true</tt> only if
      * <ul>
-     * <li> <tt>aEmailAddress</tt> can successfully construct an
+     * <li><tt>aEmailAddress</tt> can successfully construct an
      * {@link javax.mail.internet.InternetAddress}
      * <li>when parsed with "@" as delimiter, <tt>aEmailAddress</tt> contains
      * two tokens which satisfy
@@ -1053,7 +1024,7 @@ public class Utilities {
      * Checks for name and domain.
      * 
      * @param aEmailAddress
-     *            the a email address
+     *                      the a email address
      * @return true, if successful
      */
     private static boolean hasNameAndDomain(String aEmailAddress) {
