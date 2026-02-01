@@ -41,7 +41,6 @@ import javax.xml.parsers.SAXParserFactory;
 import java.io.IOException;
 import java.util.Properties;
 
-
 /**
  * The abstract version of the Weblogger implementation.
  * 
@@ -50,79 +49,83 @@ import java.util.Properties;
  */
 @com.google.inject.Singleton
 public abstract class WebloggerImpl implements Weblogger {
-    
+
     private static final Log log = LogFactory.getLog(WebloggerImpl.class);
-    
+
     // managers
-    private final AutoPingManager      autoPingManager;
-    private final BookmarkManager      bookmarkManager;
-    private final IndexManager         indexManager;
-    private final MediaFileManager     mediaFileManager;
-    private final FileContentManager   fileContentManager;
-    private final PingQueueManager     pingQueueManager;
-    private final PingTargetManager    pingTargetManager;
-    private final PluginManager        pluginManager;
-    private final PropertiesManager    propertiesManager;
-    private final ThemeManager         themeManager;
-    private final ThreadManager        threadManager;
-    private final UserManager          userManager;
-    private final WeblogManager        weblogManager;
-    private final WeblogEntryManager   weblogEntryManager;
-    private final OAuthManager         oauthManager;
-    private final FeedFetcher          feedFetcher;
-    private final PlanetManager        planetManager;
-    
+    private final AutoPingManager autoPingManager;
+    private final BookmarkManager bookmarkManager;
+    private final IndexManager indexManager;
+    private final MediaFileManager mediaFileManager;
+    private final FileContentManager fileContentManager;
+    private final PingQueueManager pingQueueManager;
+    private final PingTargetManager pingTargetManager;
+    private final PluginManager pluginManager;
+    private final PropertiesManager propertiesManager;
+    private final ThemeManager themeManager;
+    private final ThreadManager threadManager;
+    private final UserManager userManager;
+    private final WeblogManager weblogManager;
+    private final WeblogEntryManager weblogEntryManager;
+    private final OAuthManager oauthManager;
+    private final FeedFetcher feedFetcher;
+    private final WeblogQueryService weblogQueryService;
+    private final PlanetManager planetManager;
+
     // url strategy
-    private final URLStrategy          urlStrategy;
+    private final URLStrategy urlStrategy;
     private final org.apache.roller.planet.business.PlanetURLStrategy planetUrlStrategy;
-    
+
     // some simple attributes
     private final String version;
     private final String revision;
     private final String buildTime;
     private final String buildUser;
-    
-    
+
     protected WebloggerImpl(
-        AutoPingManager      autoPingManager,
-        BookmarkManager      bookmarkManager,
-        IndexManager         indexManager,
-        MediaFileManager     mediaFileManager,
-        FileContentManager   fileContentManager,
-        PingQueueManager     pingQueueManager,
-        PingTargetManager    pingTargetManager,
-        PluginManager        pluginManager,
-        PropertiesManager    propertiesManager,
-        ThemeManager         themeManager,
-        ThreadManager        threadManager,
-        UserManager          userManager,
-        WeblogManager        weblogManager,
-        WeblogEntryManager   weblogEntryManager,
-        OAuthManager         oauthManager,
-        FeedFetcher          feedFetcher,
-        PlanetManager        planetManager,
-        org.apache.roller.planet.business.PlanetURLStrategy planetUrlStrategy,
-        URLStrategy          urlStrategy) throws WebloggerException { 
-                
-        this.autoPingManager     = autoPingManager;
-        this.bookmarkManager     = bookmarkManager;
-        this.indexManager        = indexManager;
-        this.mediaFileManager    = mediaFileManager;
-        this.fileContentManager  = fileContentManager;
-        this.pingQueueManager    = pingQueueManager;
-        this.pingTargetManager   = pingTargetManager;
-        this.pluginManager       = pluginManager;
-        this.propertiesManager   = propertiesManager;
-        this.themeManager        = themeManager;
-        this.threadManager       = threadManager;
-        this.userManager         = userManager;
-        this.weblogManager       = weblogManager;
-        this.weblogEntryManager  = weblogEntryManager;
-        this.oauthManager        = oauthManager;
-        this.urlStrategy         = urlStrategy;
-        this.feedFetcher         = feedFetcher;
-        this.planetManager       = planetManager;
-        this.planetUrlStrategy   = planetUrlStrategy;
+            AutoPingManager autoPingManager,
+            BookmarkManager bookmarkManager,
+            IndexManager indexManager,
+            MediaFileManager mediaFileManager,
+            FileContentManager fileContentManager,
+            PingQueueManager pingQueueManager,
+            PingTargetManager pingTargetManager,
+            PluginManager pluginManager,
+            PropertiesManager propertiesManager,
+            ThemeManager themeManager,
+            ThreadManager threadManager,
+            UserManager userManager,
+            WeblogManager weblogManager,
+            WeblogEntryManager weblogEntryManager,
+            OAuthManager oauthManager,
+            FeedFetcher feedFetcher,
+            PlanetManager planetManager,
+            org.apache.roller.planet.business.PlanetURLStrategy planetUrlStrategy,
+            URLStrategy urlStrategy) throws WebloggerException {
+
+        this.autoPingManager = autoPingManager;
+        this.bookmarkManager = bookmarkManager;
+        this.indexManager = indexManager;
+        this.mediaFileManager = mediaFileManager;
+        this.fileContentManager = fileContentManager;
+        this.pingQueueManager = pingQueueManager;
+        this.pingTargetManager = pingTargetManager;
+        this.pluginManager = pluginManager;
+        this.propertiesManager = propertiesManager;
+        this.themeManager = themeManager;
+        this.threadManager = threadManager;
+        this.userManager = userManager;
+        this.weblogManager = weblogManager;
+        this.weblogEntryManager = weblogEntryManager;
+        this.oauthManager = oauthManager;
+        this.urlStrategy = urlStrategy;
+        this.feedFetcher = feedFetcher;
+        this.planetManager = planetManager;
+
+        // Create WeblogQueryService (God Class refactoring - extracted from
+        // Weblog.java)
+        this.weblogQueryService = new WeblogQueryService(weblogEntryManager, bookmarkManager);
+        this.planetUrlStrategy = planetUrlStrategy;
 
         Properties props = new Properties();
         try {
@@ -130,14 +133,13 @@ public abstract class WebloggerImpl implements Weblogger {
         } catch (IOException e) {
             log.error("roller-version.properties not found", e);
         }
-        
+
         version = props.getProperty("ro.version", "UNKNOWN");
         revision = props.getProperty("ro.revision", "UNKNOWN");
         buildTime = props.getProperty("ro.buildTime", "UNKNOWN");
         buildUser = props.getProperty("ro.buildUser", "UNKNOWN");
     }
-    
-    
+
     /**
      * 
      * 
@@ -147,8 +149,7 @@ public abstract class WebloggerImpl implements Weblogger {
     public ThreadManager getThreadManager() {
         return threadManager;
     }
-    
-    
+
     /**
      * 
      * 
@@ -158,8 +159,7 @@ public abstract class WebloggerImpl implements Weblogger {
     public IndexManager getIndexManager() {
         return indexManager;
     }
-    
-    
+
     /**
      * 
      * 
@@ -169,8 +169,7 @@ public abstract class WebloggerImpl implements Weblogger {
     public ThemeManager getThemeManager() {
         return themeManager;
     }
-    
-    
+
     /**
      * 
      * 
@@ -180,8 +179,7 @@ public abstract class WebloggerImpl implements Weblogger {
     public UserManager getUserManager() {
         return userManager;
     }
-    
-    
+
     /**
      * 
      * 
@@ -191,8 +189,7 @@ public abstract class WebloggerImpl implements Weblogger {
     public BookmarkManager getBookmarkManager() {
         return bookmarkManager;
     }
-    
-    
+
     /**
      * 
      * 
@@ -202,7 +199,7 @@ public abstract class WebloggerImpl implements Weblogger {
     public MediaFileManager getMediaFileManager() {
         return mediaFileManager;
     }
-    
+
     /**
      * 
      * 
@@ -212,8 +209,7 @@ public abstract class WebloggerImpl implements Weblogger {
     public FileContentManager getFileContentManager() {
         return fileContentManager;
     }
-    
-    
+
     /**
      * 
      * 
@@ -223,8 +219,7 @@ public abstract class WebloggerImpl implements Weblogger {
     public WeblogEntryManager getWeblogEntryManager() {
         return weblogEntryManager;
     }
-    
-    
+
     /**
      * 
      * 
@@ -234,7 +229,6 @@ public abstract class WebloggerImpl implements Weblogger {
     public WeblogManager getWeblogManager() {
         return weblogManager;
     }
-    
 
     /**
      * 
@@ -245,8 +239,7 @@ public abstract class WebloggerImpl implements Weblogger {
     public PropertiesManager getPropertiesManager() {
         return propertiesManager;
     }
-    
-    
+
     /**
      * 
      * 
@@ -256,8 +249,7 @@ public abstract class WebloggerImpl implements Weblogger {
     public PingQueueManager getPingQueueManager() {
         return pingQueueManager;
     }
-    
-    
+
     /**
      * 
      * 
@@ -267,8 +259,7 @@ public abstract class WebloggerImpl implements Weblogger {
     public AutoPingManager getAutopingManager() {
         return autoPingManager;
     }
-    
-    
+
     /**
      * 
      * 
@@ -278,8 +269,7 @@ public abstract class WebloggerImpl implements Weblogger {
     public PingTargetManager getPingTargetManager() {
         return pingTargetManager;
     }
-    
-    
+
     /**
      *
      *
@@ -289,7 +279,6 @@ public abstract class WebloggerImpl implements Weblogger {
     public PluginManager getPluginManager() {
         return pluginManager;
     }
-
 
     /**
      *
@@ -301,7 +290,6 @@ public abstract class WebloggerImpl implements Weblogger {
         return oauthManager;
     }
 
-
     /**
      * @inheritDoc
      */
@@ -309,7 +297,15 @@ public abstract class WebloggerImpl implements Weblogger {
     public URLStrategy getUrlStrategy() {
         return urlStrategy;
     }
-	
+
+    /**
+     * @inheritDoc
+     */
+    @Override
+    public WeblogQueryService getWeblogQueryService() {
+        return weblogQueryService;
+    }
+
     @Override
     public FeedFetcher getFeedFetcher() {
         return feedFetcher;
@@ -321,9 +317,9 @@ public abstract class WebloggerImpl implements Weblogger {
     }
 
     @Override
-	public org.apache.roller.planet.business.PlanetURLStrategy getPlanetURLStrategy() {
-		return planetUrlStrategy;
-	}
+    public org.apache.roller.planet.business.PlanetURLStrategy getPlanetURLStrategy() {
+        return planetUrlStrategy;
+    }
 
     /**
      * @inheritDoc
@@ -341,36 +337,36 @@ public abstract class WebloggerImpl implements Weblogger {
             threadManager.release();
             userManager.release();
             weblogManager.release();
-        } catch(Exception e) {
+        } catch (Exception e) {
             log.error("Error calling Roller.release()", e);
         }
     }
-    
-    
+
     /**
      * @inheritDoc
      */
     @Override
     public void initialize() throws InitializationException {
-        
+
         log.info("Initializing Roller Weblogger business tier");
-        
+
         // TODO: this should probably be done in a more uniform fashion, possibly
-        // using annotations?  biggest issue is controlling ordering
+        // using annotations? biggest issue is controlling ordering
         getPropertiesManager().initialize();
         getThemeManager().initialize();
         getThreadManager().initialize();
         getIndexManager().initialize();
         getMediaFileManager().initialize();
 
-        // Turn off External DTD support in SAXParser to protect Roller from vulnerability.
+        // Turn off External DTD support in SAXParser to protect Roller from
+        // vulnerability.
         SAXParserFactory spf = SAXParsers.getSAXParserFactory();
         try {
             spf.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
             spf.setFeature("http://apache.org/xml/features/nonvalidating/load-external-dtd", false);
         } catch (ParserConfigurationException | SAXNotRecognizedException | SAXNotSupportedException e) {
             String message = "Unable to turn off External DTD support in SAXParser. XML-RLC is vulnerable";
-            if ( log.isDebugEnabled() ) {
+            if (log.isDebugEnabled()) {
                 log.error(message, e);
             } else {
                 log.error(message);
@@ -379,14 +375,15 @@ public abstract class WebloggerImpl implements Weblogger {
 
         try {
             // Initialize ping systems
-            // TODO: this should probably be moving inside ping manager initialize() methods?
-            
+            // TODO: this should probably be moving inside ping manager initialize()
+            // methods?
+
             // Initialize common targets from the configuration
             PingConfig.initializeCommonTargets();
-            
+
             // Initialize ping variants
             PingConfig.initializePingVariants();
-            
+
             // Remove all autoping configurations if ping usage has been disabled.
             if (PingConfig.getDisablePingUsage()) {
                 log.info("Ping usage has been disabled.  Removing any existing auto ping configurations.");
@@ -395,19 +392,18 @@ public abstract class WebloggerImpl implements Weblogger {
         } catch (Exception e) {
             throw new InitializationException("Error initializing ping systems", e);
         }
-        
+
         // we always need to do a flush after initialization because it's
         // possible that some changes need to be persisted
         try {
             flush();
-        } catch(WebloggerException ex) {
+        } catch (WebloggerException ex) {
             throw new InitializationException("Error flushing after initialization", ex);
-        } 
-        
+        }
+
         log.info("Roller Weblogger business tier successfully initialized");
     }
-    
-    
+
     /**
      * @inheritDoc
      */
@@ -421,12 +417,11 @@ public abstract class WebloggerImpl implements Weblogger {
             if (threadManager != null) {
                 threadManager.shutdown();
             }
-        } catch(Exception e) {
+        } catch (Exception e) {
             log.error("Error calling Roller.shutdown()", e);
         }
     }
-    
-    
+
     /**
      * Weblogger version
      */
@@ -434,7 +429,7 @@ public abstract class WebloggerImpl implements Weblogger {
     public String getVersion() {
         return version;
     }
-    
+
     /**
      * Get source code repository revision # used to create build
      */
@@ -442,7 +437,7 @@ public abstract class WebloggerImpl implements Weblogger {
     public String getRevision() {
         return revision;
     }
-        
+
     /**
      * Weblogger build time
      */
@@ -450,8 +445,7 @@ public abstract class WebloggerImpl implements Weblogger {
     public String getBuildTime() {
         return buildTime;
     }
-    
-    
+
     /**
      * Get username that built Weblogger
      */
@@ -459,5 +453,5 @@ public abstract class WebloggerImpl implements Weblogger {
     public String getBuildUser() {
         return buildUser;
     }
-    
+
 }

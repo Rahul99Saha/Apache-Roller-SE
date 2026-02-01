@@ -29,7 +29,6 @@ import org.apache.roller.weblogger.business.runnable.ThreadManager;
 import org.apache.roller.weblogger.business.search.IndexManager;
 import org.apache.roller.weblogger.business.themes.ThemeManager;
 
-
 /**
  * 
  * The main entry point interface of the Weblogger business tier.
@@ -41,145 +40,137 @@ public interface Weblogger {
      * Get UserManager associated with this Weblogger instance.
      */
     UserManager getUserManager();
-    
-    
+
     /**
      * 
      * Get BookmarkManager associated with this Weblogger instance.
      */
     BookmarkManager getBookmarkManager();
-    
-    
+
     /**
      *
      * Get OAuthManager associated with this Weblogger instance.
      */
     OAuthManager getOAuthManager();
 
-
     /**
      * 
      * Get WeblogManager associated with this Weblogger instance.
      */
     WeblogManager getWeblogManager();
-    
+
     /**
      * 
      * Get WeblogManager associated with this Weblogger instance.
      */
     WeblogEntryManager getWeblogEntryManager();
-    
-    
+
     /**
      * Get the AutoPingManager associated with this Weblogger instance.
      */
     AutoPingManager getAutopingManager();
-    
-    
+
     /**
      * Get the PingTargetManager associated with this Weblogger instance.
      */
     PingTargetManager getPingTargetManager();
-    
-    
+
     /**
      * Get the PingQueueManager associated with this Weblogger instance.
      */
     PingQueueManager getPingQueueManager();
-    
-    
+
     /**
      * 
      * Get PropertiesManager associated with this Weblogger instance.
      */
     PropertiesManager getPropertiesManager();
-    
-    
+
     /**
      * Get ThreadManager associated with this Weblogger instance.
      */
     ThreadManager getThreadManager();
-    
-    
+
     /**
      * Get IndexManager associated with this Weblogger instance.
      */
     IndexManager getIndexManager();
-    
-    
+
     /**
      * Get ThemeManager associated with this Weblogger instance.
      */
     ThemeManager getThemeManager();
-    
-    
+
     /**
      * Get PluginManager associated with this Weblogger instance.
      */
     PluginManager getPluginManager();
-    
+
     /**
      * Get MediaFileManager associated with this Weblogger instance.
      */
     MediaFileManager getMediaFileManager();
-    
+
     /**
      * Get FileContentManager associated with this Weblogger instance.
      */
     FileContentManager getFileContentManager();
 
     /**
+     * Get WeblogQueryService associated with this Weblogger instance.
+     * This service provides query operations for weblogs, extracted from
+     * the Weblog POJO to improve separation of concerns.
+     */
+    WeblogQueryService getWeblogQueryService();
+
+    /**
      * Get the URLStrategy used to build all urls in the system.
      */
     URLStrategy getUrlStrategy();
-    
+
     /**
      * Flush object states.
      */
     void flush() throws WebloggerException;
-    
-    
+
     /**
      * Release all resources associated with Weblogger session.
      */
     void release();
-    
-    
+
     /**
      * Initialize any resources necessary for this instance of Weblogger.
      */
     void initialize() throws InitializationException;
-    
-    
+
     /**
      * Release all resources necessary for this instance of Weblogger.
      */
     void shutdown();
-    
-    
+
     /**
      * Weblogger version
      */
     String getVersion();
-    
+
     /**
      * Weblogger source code management revision
      */
     String getRevision();
-    
+
     /**
      * Weblogger build time
      */
     String getBuildTime();
-        
+
     /**
      * Get username that built Weblogger
      */
     String getBuildUser();
 
-	FeedFetcher getFeedFetcher();
+    FeedFetcher getFeedFetcher();
 
-	PlanetManager getPlanetManager();
+    PlanetManager getPlanetManager();
 
-	org.apache.roller.planet.business.PlanetURLStrategy getPlanetURLStrategy();
+    org.apache.roller.planet.business.PlanetURLStrategy getPlanetURLStrategy();
 }

@@ -40,51 +40,52 @@ import org.apache.roller.weblogger.business.UserManager;
 import org.apache.roller.weblogger.util.I18nUtils;
 import org.apache.roller.weblogger.util.Utilities;
 
-
 /**
  * Website has many-to-many association with users. Website has one-to-many and
- * one-direction associations with weblog entries, weblog categories, folders and
- * other objects. Use UserManager to create, fetch, update and retrieve websites.
+ * one-direction associations with weblog entries, weblog categories, folders
+ * and
+ * other objects. Use UserManager to create, fetch, update and retrieve
+ * websites.
  *
  * @author David M Johnson
  */
 public class Weblog implements Serializable {
-    
+
     public static final long serialVersionUID = 206437645033737127L;
-    
+
     private static Log log = LogFactory.getLog(Weblog.class);
 
     private static final int MAX_ENTRIES = 100;
-    
+
     // Simple properties
-    private String  id               = UUIDGenerator.generateUUID();
-    private String  handle           = null;
-    private String  name             = null;
-    private String  tagline          = null;
+    private String id = UUIDGenerator.generateUUID();
+    private String handle = null;
+    private String name = null;
+    private String tagline = null;
     private Boolean enableBloggerApi = Boolean.TRUE;
-    private String  editorPage       = null;
-    private String  bannedwordslist  = null;
-    private Boolean allowComments    = Boolean.TRUE;
-    private Boolean emailComments    = Boolean.FALSE;
-    private String  emailAddress     = null;
-    private String  editorTheme      = null;
-    private String  locale           = null;
-    private String  timeZone         = null;
-    private String  defaultPlugins   = null;
-    private Boolean visible          = Boolean.TRUE;
-    private Boolean active           = Boolean.TRUE;
-    private Date    dateCreated      = new java.util.Date();
+    private String editorPage = null;
+    private String bannedwordslist = null;
+    private Boolean allowComments = Boolean.TRUE;
+    private Boolean emailComments = Boolean.FALSE;
+    private String emailAddress = null;
+    private String editorTheme = null;
+    private String locale = null;
+    private String timeZone = null;
+    private String defaultPlugins = null;
+    private Boolean visible = Boolean.TRUE;
+    private Boolean active = Boolean.TRUE;
+    private Date dateCreated = new java.util.Date();
     private Boolean defaultAllowComments = Boolean.TRUE;
-    private int     defaultCommentDays = 0;
+    private int defaultCommentDays = 0;
     private Boolean moderateComments = Boolean.FALSE;
-    private int     entryDisplayCount = 15;
-    private Date    lastModified     = new Date();
-    private boolean enableMultiLang  = false;
-    private boolean showAllLangs     = true;
-    private String  iconPath         = null;
-    private String  about            = null;
-    private String  creator          = null;
-    private String  analyticsCode    = null;
+    private int entryDisplayCount = 15;
+    private Date lastModified = new Date();
+    private boolean enableMultiLang = false;
+    private boolean showAllLangs = true;
+    private String iconPath = null;
+    private String about = null;
+    private String creator = null;
+    private String analyticsCode = null;
 
     // Associated objects
     private WeblogCategory bloggerCategory = null;
@@ -99,7 +100,7 @@ public class Weblog implements Serializable {
 
     public Weblog() {
     }
-    
+
     public Weblog(
             String handle,
             String creator,
@@ -109,7 +110,7 @@ public class Weblog implements Serializable {
             String editorTheme,
             String locale,
             String timeZone) {
-        
+
         this.handle = handle;
         this.creator = creator;
         this.name = name;
@@ -119,14 +120,14 @@ public class Weblog implements Serializable {
         this.locale = locale;
         this.timeZone = timeZone;
     }
-    
-    //------------------------------------------------------- Good citizenship
+
+    // ------------------------------------------------------- Good citizenship
 
     @Override
     public String toString() {
-        return  "{" + getId() + ", " + getHandle()
-        + ", " + getName() + ", " + getEmailAddress()
-        + ", " + getLocale() + ", " + getTimeZone() + "}";
+        return "{" + getId() + ", " + getHandle()
+                + ", " + getName() + ", " + getEmailAddress()
+                + ", " + getLocale() + ", " + getTimeZone() + "}";
     }
 
     @Override
@@ -137,19 +138,19 @@ public class Weblog implements Serializable {
         if (!(other instanceof Weblog)) {
             return false;
         }
-        Weblog o = (Weblog)other;
+        Weblog o = (Weblog) other;
         return new EqualsBuilder()
-            .append(getHandle(), o.getHandle()) 
-            .isEquals();
+                .append(getHandle(), o.getHandle())
+                .isEquals();
     }
-    
+
     @Override
-    public int hashCode() { 
+    public int hashCode() {
         return new HashCodeBuilder()
-            .append(getHandle())
-            .toHashCode();
-    } 
-    
+                .append(getHandle())
+                .toHashCode();
+    }
+
     /**
      * Get the Theme object in use by this weblog, or null if no theme selected.
      */
@@ -159,9 +160,9 @@ public class Weblog implements Serializable {
             ThemeManager themeMgr = WebloggerFactory.getWeblogger().getThemeManager();
             return themeMgr.getTheme(this);
         } catch (WebloggerException ex) {
-            log.error("Error getting theme for weblog - "+getHandle(), ex);
+            log.error("Error getting theme for weblog - " + getHandle(), ex);
         }
-        
+
         // TODO: maybe we should return a default theme in this case?
         return null;
     }
@@ -172,33 +173,33 @@ public class Weblog implements Serializable {
     public String getId() {
         return this.id;
     }
-    
+
     public void setId(String id) {
         this.id = id;
     }
-    
+
     /**
      * Short URL safe string that uniquely identifies the website.
      */
     public String getHandle() {
         return this.handle;
     }
-    
+
     public void setHandle(String handle) {
         this.handle = handle;
     }
-    
+
     /**
      * Name of the Website.
      */
     public String getName() {
         return this.name;
     }
-    
+
     public void setName(String name) {
         this.name = Utilities.removeHTML(name);
     }
-    
+
     /**
      * Description
      *
@@ -206,11 +207,11 @@ public class Weblog implements Serializable {
     public String getTagline() {
         return this.tagline;
     }
-    
+
     public void setTagline(String tagline) {
         this.tagline = Utilities.removeHTML(tagline);
     }
-    
+
     /**
      * Original creator of website.
      */
@@ -222,14 +223,14 @@ public class Weblog implements Serializable {
         }
         return null;
     }
-    
+
     /**
      * Username of original creator of website.
      */
     public String getCreatorUserName() {
         return creator;
     }
-    
+
     public void setCreatorUserName(String creatorUserName) {
         creator = creatorUserName;
     }
@@ -237,125 +238,127 @@ public class Weblog implements Serializable {
     public Boolean getEnableBloggerApi() {
         return this.enableBloggerApi;
     }
-    
+
     public void setEnableBloggerApi(Boolean enableBloggerApi) {
         this.enableBloggerApi = enableBloggerApi;
     }
-    
-    public WeblogCategory getBloggerCategory() { return bloggerCategory; }
-    
+
+    public WeblogCategory getBloggerCategory() {
+        return bloggerCategory;
+    }
+
     public void setBloggerCategory(WeblogCategory bloggerCategory) {
         this.bloggerCategory = bloggerCategory;
     }
-    
+
     public String getEditorPage() {
         return this.editorPage;
     }
-    
+
     public void setEditorPage(String editorPage) {
         this.editorPage = editorPage;
     }
-    
+
     public String getBannedwordslist() {
         return this.bannedwordslist;
     }
-    
+
     public void setBannedwordslist(String bannedwordslist) {
         this.bannedwordslist = bannedwordslist;
     }
-    
+
     public Boolean getAllowComments() {
         return this.allowComments;
     }
-    
+
     public void setAllowComments(Boolean allowComments) {
         this.allowComments = allowComments;
     }
-    
+
     public Boolean getDefaultAllowComments() {
         return defaultAllowComments;
     }
-    
+
     public void setDefaultAllowComments(Boolean defaultAllowComments) {
         this.defaultAllowComments = defaultAllowComments;
     }
-    
+
     public int getDefaultCommentDays() {
         return defaultCommentDays;
     }
-    
+
     public void setDefaultCommentDays(int defaultCommentDays) {
         this.defaultCommentDays = defaultCommentDays;
     }
-    
+
     public Boolean getModerateComments() {
         return moderateComments;
     }
-    
+
     public void setModerateComments(Boolean moderateComments) {
         this.moderateComments = moderateComments;
     }
-    
+
     public Boolean getEmailComments() {
         return this.emailComments;
     }
-    
+
     public void setEmailComments(Boolean emailComments) {
         this.emailComments = emailComments;
     }
-    
+
     public String getEmailAddress() {
         return this.emailAddress;
     }
-    
+
     public void setEmailAddress(String emailAddress) {
         this.emailAddress = emailAddress;
     }
-    
+
     /**
      * EditorTheme of the Website.
      */
     public String getEditorTheme() {
         return this.editorTheme;
     }
-    
+
     public void setEditorTheme(String editorTheme) {
         this.editorTheme = editorTheme;
     }
-    
+
     /**
      * Locale of the Website.
      */
     public String getLocale() {
         return this.locale;
     }
-    
+
     public void setLocale(String locale) {
         this.locale = locale;
     }
-    
+
     /**
      * Timezone of the Website.
      */
     public String getTimeZone() {
         return this.timeZone;
     }
-    
+
     public void setTimeZone(String timeZone) {
         this.timeZone = timeZone;
     }
-    
+
     public Date getDateCreated() {
         if (dateCreated == null) {
             return null;
         } else {
-            return (Date)dateCreated.clone();
+            return (Date) dateCreated.clone();
         }
     }
 
     public void setDateCreated(final Date date) {
         if (date != null) {
-            dateCreated = (Date)date.clone();
+            dateCreated = (Date) date.clone();
         } else {
             dateCreated = null;
         }
@@ -376,7 +379,7 @@ public class Weblog implements Serializable {
      * Set bean properties based on other bean.
      */
     public void setData(Weblog other) {
-        
+
         this.setId(other.getId());
         this.setName(other.getName());
         this.setHandle(other.getHandle());
@@ -399,8 +402,7 @@ public class Weblog implements Serializable {
         this.setLastModified(other.getLastModified());
         this.setWeblogCategories(other.getWeblogCategories());
     }
-    
-    
+
     /**
      * Parse locale value and instantiate a Locale object,
      * otherwise return default Locale.
@@ -410,28 +412,27 @@ public class Weblog implements Serializable {
     public Locale getLocaleInstance() {
         return I18nUtils.toLocale(getLocale());
     }
-    
-    
+
     /**
      * Return TimeZone instance for value of timeZone,
      * otherwise return system default instance.
+     * 
      * @return TimeZone
      */
     public TimeZone getTimeZoneInstance() {
         if (getTimeZone() == null) {
-            this.setTimeZone( TimeZone.getDefault().getID() );
+            this.setTimeZone(TimeZone.getDefault().getID());
         }
         return TimeZone.getTimeZone(getTimeZone());
     }
-    
+
     /**
      * Returns true if user has all permission action specified.
      */
     public boolean hasUserPermission(User user, String action) {
         return hasUserPermissions(user, Collections.singletonList(action));
     }
-    
-    
+
     /**
      * Returns true if user has all permissions actions specified in the weblog.
      */
@@ -441,33 +442,33 @@ public class Weblog implements Serializable {
             UserManager umgr = WebloggerFactory.getWeblogger().getUserManager();
             WeblogPermission userPerms = new WeblogPermission(this, user, actions);
             return umgr.checkPermission(userPerms, user);
-            
+
         } catch (WebloggerException ex) {
             // something is going seriously wrong, not much we can do here
             log.error("ERROR checking user permssion", ex);
         }
         return false;
     }
-    
+
     public int getEntryDisplayCount() {
         return entryDisplayCount;
     }
-    
+
     public void setEntryDisplayCount(int entryDisplayCount) {
         this.entryDisplayCount = entryDisplayCount;
     }
-    
+
     /**
      * Set to FALSE to disable and hide this weblog from public view.
      */
     public Boolean getVisible() {
         return this.visible;
     }
-    
+
     public void setVisible(Boolean visible) {
         this.visible = visible;
     }
-    
+
     /**
      * Set to FALSE to exclude this weblog from community areas such as the
      * front page and the planet page.
@@ -475,26 +476,26 @@ public class Weblog implements Serializable {
     public Boolean getActive() {
         return active;
     }
-    
+
     public void setActive(Boolean active) {
         this.active = active;
     }
-    
+
     /**
      * Returns true if comment moderation is required by website or config.
-     */ 
-    public boolean getCommentModerationRequired() { 
+     */
+    public boolean getCommentModerationRequired() {
         return (getModerateComments()
-         || WebloggerRuntimeConfig.getBooleanProperty("users.moderation.required"));
+                || WebloggerRuntimeConfig.getBooleanProperty("users.moderation.required"));
     }
-    
-    /** No-op */
-    public void setCommentModerationRequired(boolean modRequired) {}    
 
-    
+    /** No-op */
+    public void setCommentModerationRequired(boolean modRequired) {
+    }
+
     /**
      * The last time any visible part of this weblog was modified.
-     * This includes a change to weblog settings, entries, themes, templates, 
+     * This includes a change to weblog settings, entries, themes, templates,
      * comments, categories, bookmarks, folders, etc.
      *
      * Pings are explicitly not included because pings do not
@@ -508,8 +509,7 @@ public class Weblog implements Serializable {
     public void setLastModified(Date lastModified) {
         this.lastModified = lastModified;
     }
-  
-    
+
     /**
      * Is multi-language blog support enabled for this weblog?
      *
@@ -522,8 +522,7 @@ public class Weblog implements Serializable {
     public void setEnableMultiLang(boolean enableMultiLang) {
         this.enableMultiLang = enableMultiLang;
     }
-    
-    
+
     /**
      * Should the default weblog view show entries from all languages?
      *
@@ -537,7 +536,7 @@ public class Weblog implements Serializable {
     public void setShowAllLangs(boolean showAllLangs) {
         this.showAllLangs = showAllLangs;
     }
-    
+
     public String getURL() {
         return WebloggerFactory.getWeblogger().getUrlStrategy().getWeblogURL(this, null, false);
     }
@@ -580,8 +579,7 @@ public class Weblog implements Serializable {
     public void setAbout(String about) {
         this.about = Utilities.removeHTML(about);
     }
-    
-    
+
     /**
      * Get initialized plugins for use during rendering process.
      */
@@ -597,9 +595,10 @@ public class Weblog implements Serializable {
         }
         return initializedPlugins;
     }
-    
-    /** 
+
+    /**
      * Get weblog entry specified by anchor or null if no such entry exists.
+     * 
      * @param anchor Weblog entry anchor
      * @return Weblog entry specified by anchor
      */
@@ -631,134 +630,80 @@ public class Weblog implements Serializable {
         return category;
     }
 
-    
     /**
      * Get up to 100 most recent published entries in weblog.
-     * @param cat Category name or null for no category restriction
+     * 
+     * @param cat    Category name or null for no category restriction
      * @param length Max entries to return (1-100)
      * @return List of weblog entry objects.
+     * @deprecated Use WeblogQueryService.getRecentWeblogEntries() instead.
+     *             Access via
+     *             WebloggerFactory.getWeblogger().getWeblogQueryService()
      */
+    @Deprecated
     public List<WeblogEntry> getRecentWeblogEntries(String cat, int length) {
-        if (cat != null && "nil".equals(cat)) {
-            cat = null;
-        }
-        if (length > MAX_ENTRIES) {
-            length = MAX_ENTRIES;
-        }
-        if (length < 1) {
-            return Collections.emptyList();
-        }
-        try {
-            WeblogEntryManager wmgr = WebloggerFactory.getWeblogger().getWeblogEntryManager();
-            WeblogEntrySearchCriteria wesc = new WeblogEntrySearchCriteria();
-            wesc.setWeblog(this);
-            wesc.setCatName(cat);
-            wesc.setStatus(PubStatus.PUBLISHED);
-            wesc.setMaxResults(length);
-            return wmgr.getWeblogEntries(wesc);
-        } catch (WebloggerException e) {
-            log.error("ERROR: getting recent entries", e);
-        }
-        return Collections.emptyList();
+        return WebloggerFactory.getWeblogger().getWeblogQueryService()
+                .getRecentWeblogEntries(this, cat, length);
     }
-    
+
     /**
      * Get up to 100 most recent published entries in weblog.
-     * @param tag Blog entry tag to query by
+     * 
+     * @param tag    Blog entry tag to query by
      * @param length Max entries to return (1-100)
      * @return List of weblog entry objects.
+     * @deprecated Use WeblogQueryService.getRecentWeblogEntriesByTag() instead.
+     *             Access via
+     *             WebloggerFactory.getWeblogger().getWeblogQueryService()
      */
+    @Deprecated
     public List<WeblogEntry> getRecentWeblogEntriesByTag(String tag, int length) {
-        if (tag != null && "nil".equals(tag)) {
-            tag = null;
-        }
-        if (length > MAX_ENTRIES) {
-            length = MAX_ENTRIES;
-        }
-        if (length < 1) {
-            return Collections.emptyList();
-        }
-        List<String> tags = Collections.emptyList();
-        if (tag != null) {
-            tags = List.of(tag);
-        }
-        try {
-            WeblogEntryManager wmgr = WebloggerFactory.getWeblogger().getWeblogEntryManager();
-            WeblogEntrySearchCriteria wesc = new WeblogEntrySearchCriteria();
-            wesc.setWeblog(this);
-            wesc.setTags(tags);
-            wesc.setStatus(PubStatus.PUBLISHED);
-            wesc.setMaxResults(length);
-            return wmgr.getWeblogEntries(wesc);
-        } catch (WebloggerException e) {
-            log.error("ERROR: getting recent entries", e);
-        }
-        return Collections.emptyList();
-    }   
-    
+        return WebloggerFactory.getWeblogger().getWeblogQueryService()
+                .getRecentWeblogEntriesByTag(this, tag, length);
+    }
+
     /**
      * Get up to 100 most recent approved and non-spam comments in weblog.
+     * 
      * @param length Max entries to return (1-100)
      * @return List of comment objects.
+     * @deprecated Use WeblogQueryService.getRecentComments() instead.
+     *             Access via
+     *             WebloggerFactory.getWeblogger().getWeblogQueryService()
      */
+    @Deprecated
     public List<WeblogEntryComment> getRecentComments(int length) {
-        if (length > MAX_ENTRIES) {
-            length = MAX_ENTRIES;
-        }
-        if (length < 1) {
-            return Collections.emptyList();
-        }
-        try {
-            WeblogEntryManager wmgr = WebloggerFactory.getWeblogger().getWeblogEntryManager();
-            CommentSearchCriteria csc = new CommentSearchCriteria();
-            csc.setWeblog(this);
-            csc.setStatus(WeblogEntryComment.ApprovalStatus.APPROVED);
-            csc.setReverseChrono(true);
-            csc.setMaxResults(length);
-            return wmgr.getComments(csc);
-        } catch (WebloggerException e) {
-            log.error("ERROR: getting recent comments", e);
-        }
-        return Collections.emptyList();
+        return WebloggerFactory.getWeblogger().getWeblogQueryService()
+                .getRecentComments(this, length);
     }
 
-    
     /**
      * Get bookmark folder by name.
-     * @param folderName Name or path of bookmark folder to be returned (null for root)
+     * 
+     * @param folderName Name or path of bookmark folder to be returned (null for
+     *                   root)
      * @return Folder object requested.
+     * @deprecated Use WeblogQueryService.getBookmarkFolder() instead.
+     *             Access via
+     *             WebloggerFactory.getWeblogger().getWeblogQueryService()
      */
+    @Deprecated
     public WeblogBookmarkFolder getBookmarkFolder(String folderName) {
-        try {
-            Weblogger roller = WebloggerFactory.getWeblogger();
-            BookmarkManager bmgr = roller.getBookmarkManager();
-            if (folderName == null || folderName.equals("nil") || folderName.trim().equals("/")) {
-                return bmgr.getDefaultFolder(this);
-            } else {
-                return bmgr.getFolder(this, folderName);
-            }
-        } catch (WebloggerException re) {
-            log.error("ERROR: fetching folder for weblog", re);
-        }
-        return null;
+        return WebloggerFactory.getWeblogger().getWeblogQueryService()
+                .getBookmarkFolder(this, folderName);
     }
-
 
     /**
      * Get number of hits counted today.
+     * 
+     * @deprecated Use WeblogQueryService.getTodaysHits() instead.
+     *             Access via
+     *             WebloggerFactory.getWeblogger().getWeblogQueryService()
      */
+    @Deprecated
     public int getTodaysHits() {
-        try {
-            Weblogger roller = WebloggerFactory.getWeblogger();
-            WeblogEntryManager mgr = roller.getWeblogEntryManager();
-            WeblogHitCount hitCount = mgr.getHitCountByWeblog(this);
-            
-            return (hitCount != null) ? hitCount.getDailyHits() : 0;
-            
-        } catch (WebloggerException e) {
-            log.error("Error getting weblog hit count", e);
-        }
-        return 0;
+        return WebloggerFactory.getWeblogger().getWeblogQueryService()
+                .getTodaysHits(this);
     }
 
     /**
@@ -766,50 +711,42 @@ public class Weblog implements Serializable {
      *
      * @param sinceDays Number of days into past (or -1 for all days)
      * @param length    Max number of tags to return.
-     * @return          Collection of WeblogEntryTag objects
+     * @return Collection of WeblogEntryTag objects
+     * @deprecated Use WeblogQueryService.getPopularTags() instead.
+     *             Access via
+     *             WebloggerFactory.getWeblogger().getWeblogQueryService()
      */
+    @Deprecated
     public List<TagStat> getPopularTags(int sinceDays, int length) {
-        Date startDate = null;
-        if(sinceDays > 0) {
-            Calendar cal = Calendar.getInstance();
-            cal.setTime(new Date());
-            cal.add(Calendar.DATE, -1 * sinceDays);        
-            startDate = cal.getTime();     
-        }        
-        try {            
-            Weblogger roller = WebloggerFactory.getWeblogger();
-            WeblogEntryManager wmgr = roller.getWeblogEntryManager();
-            return wmgr.getPopularTags(this, startDate, 0, length);
-        } catch (Exception e) {
-            log.error("ERROR: fetching popular tags for weblog " + this.getName(), e);
-        }
-        return Collections.emptyList();
-    }      
+        return WebloggerFactory.getWeblogger().getWeblogQueryService()
+                .getPopularTags(this, sinceDays, length);
+    }
 
+    /**
+     * Get comment count for this weblog.
+     * 
+     * @deprecated Use WeblogQueryService.getCommentCount() instead.
+     *             Access via
+     *             WebloggerFactory.getWeblogger().getWeblogQueryService()
+     */
+    @Deprecated
     public long getCommentCount() {
-        long count = 0;
-        try {
-            Weblogger roller = WebloggerFactory.getWeblogger();
-            WeblogEntryManager mgr = roller.getWeblogEntryManager();
-            count = mgr.getCommentCount(this);            
-        } catch (WebloggerException e) {
-            log.error("Error getting comment count for weblog " + this.getName(), e);
-        }
-        return count;
-    }
-    
-    public long getEntryCount() {
-        long count = 0;
-        try {
-            Weblogger roller = WebloggerFactory.getWeblogger();
-            WeblogEntryManager mgr = roller.getWeblogEntryManager();
-            count = mgr.getEntryCount(this);            
-        } catch (WebloggerException e) {
-            log.error("Error getting entry count for weblog " + this.getName(), e);
-        }
-        return count;
+        return WebloggerFactory.getWeblogger().getWeblogQueryService()
+                .getCommentCount(this);
     }
 
+    /**
+     * Get entry count for this weblog.
+     * 
+     * @deprecated Use WeblogQueryService.getEntryCount() instead.
+     *             Access via
+     *             WebloggerFactory.getWeblogger().getWeblogQueryService()
+     */
+    @Deprecated
+    public long getEntryCount() {
+        return WebloggerFactory.getWeblogger().getWeblogQueryService()
+                .getEntryCount(this);
+    }
 
     /**
      * Add a category as a child of this category.
@@ -817,13 +754,13 @@ public class Weblog implements Serializable {
     public void addCategory(WeblogCategory category) {
 
         // make sure category is not null
-        if(category == null || category.getName() == null) {
+        if (category == null || category.getName() == null) {
             throw new IllegalArgumentException("Category cannot be null and must have a valid name");
         }
 
         // make sure we don't already have a category with that name
-        if(hasCategory(category.getName())) {
-            throw new IllegalArgumentException("Duplicate category name '"+category.getName()+"'");
+        if (hasCategory(category.getName())) {
+            throw new IllegalArgumentException("Duplicate category name '" + category.getName() + "'");
         }
 
         // add it to our list of child categories
@@ -840,7 +777,7 @@ public class Weblog implements Serializable {
 
     public boolean hasCategory(String name) {
         for (WeblogCategory cat : getWeblogCategories()) {
-            if(name.equals(cat.getName())) {
+            if (name.equals(cat.getName())) {
                 return true;
             }
         }
@@ -869,12 +806,12 @@ public class Weblog implements Serializable {
     public void addBookmarkFolder(WeblogBookmarkFolder folder) {
 
         // make sure folder is not null
-        if(folder == null || folder.getName() == null) {
+        if (folder == null || folder.getName() == null) {
             throw new IllegalArgumentException("Folder cannot be null and must have a valid name");
         }
 
         // make sure we don't already have a folder with that name
-        if(this.hasBookmarkFolder(folder.getName())) {
+        if (this.hasBookmarkFolder(folder.getName())) {
             throw new IllegalArgumentException("Duplicate folder name '" + folder.getName() + "'");
         }
 
@@ -890,7 +827,7 @@ public class Weblog implements Serializable {
      */
     public boolean hasBookmarkFolder(String name) {
         for (WeblogBookmarkFolder folder : this.getBookmarkFolders()) {
-            if(name.equalsIgnoreCase(folder.getName())) {
+            if (name.equalsIgnoreCase(folder.getName())) {
                 return true;
             }
         }
