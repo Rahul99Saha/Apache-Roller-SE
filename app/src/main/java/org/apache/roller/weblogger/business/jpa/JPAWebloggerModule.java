@@ -20,6 +20,8 @@ package org.apache.roller.weblogger.business.jpa;
 
 import com.google.inject.Binder;
 import com.google.inject.Module;
+import com.google.inject.Provider;
+import com.google.inject.Provides;
 import net.oauth.OAuthValidator;
 import net.oauth.SimpleOAuthValidator;
 import org.apache.roller.planet.business.MultiPlanetURLStrategy;
@@ -30,6 +32,7 @@ import org.apache.roller.planet.business.fetcher.FeedFetcher;
 import org.apache.roller.planet.business.jpa.JPAPlanetImpl;
 import org.apache.roller.planet.business.jpa.JPAPlanetManagerImpl;
 import org.apache.roller.weblogger.business.BookmarkManager;
+import org.apache.roller.weblogger.business.DatabaseProvider;
 import org.apache.roller.weblogger.business.FileContentManager;
 import org.apache.roller.weblogger.business.FileContentManagerImpl;
 import org.apache.roller.weblogger.business.MediaFileManager;
@@ -40,6 +43,7 @@ import org.apache.roller.weblogger.business.URLStrategy;
 import org.apache.roller.weblogger.business.Weblogger;
 import org.apache.roller.weblogger.business.UserManager;
 import org.apache.roller.weblogger.business.WeblogEntryManager;
+import org.apache.roller.weblogger.WebloggerException;
 import org.apache.roller.weblogger.business.WeblogManager;
 import org.apache.roller.weblogger.business.pings.AutoPingManager;
 import org.apache.roller.weblogger.business.pings.PingQueueManager;
@@ -49,6 +53,7 @@ import org.apache.roller.weblogger.business.plugins.PluginManagerImpl;
 import org.apache.roller.weblogger.business.runnable.ThreadManager;
 import org.apache.roller.weblogger.business.search.IndexManager;
 import org.apache.roller.weblogger.business.search.lucene.LuceneIndexManager;
+import org.apache.roller.weblogger.business.startup.WebloggerStartup;
 import org.apache.roller.weblogger.business.themes.ThemeManager;
 import org.apache.roller.weblogger.business.themes.ThemeManagerImpl;
 import org.apache.roller.weblogger.planet.business.WebloggerRomeFeedFetcher;
@@ -64,7 +69,10 @@ public class JPAWebloggerModule implements Module {
 
         binder.bind(Weblogger.class).to(JPAWebloggerImpl.class);
         
-        binder.bind(JPAPersistenceStrategy.class);       
+        // Bind JPAPersistenceStrategy with a provider that delays initialization
+        binder.bind(JPAPersistenceStrategy.class).toProvider(JPAPersistenceStrategyProvider.class).in(com.google.inject.Singleton.class);
+        
+        // DatabaseProvider is provided via @Provides method below
         
         binder.bind(AutoPingManager.class).to(     JPAAutoPingManagerImpl.class);   
         binder.bind(BookmarkManager.class).to(     JPABookmarkManagerImpl.class);  
@@ -92,4 +100,43 @@ public class JPAWebloggerModule implements Module {
         binder.bind(FeedFetcher.class).to(         WebloggerRomeFeedFetcher.class);
     }
     
+    /**
+     * Provides the DatabaseProvider instance configured during application startup.
+     * This method is called by Guice only when the DatabaseProvider is actually
+     * needed (lazy initialization), ensuring that WebloggerStartup.prepare() has
+     * already been called.
+     */
+    @Provides
+    DatabaseProvider provideDatabaseProvider() {
+        try {
+            return WebloggerStartup.getDatabaseProvider();
+        } catch (IllegalStateException e) {
+            // DatabaseProvider not yet initialized - this shouldn't happen if
+            // WebloggerStartup.prepare() was called before Guice bootstrap
+            throw new RuntimeException("DatabaseProvider not initialized. " +
+                "WebloggerStartup.prepare() must be called before Guice bootstrap.", e);
+        }
+    }
+    
+    /**
+     * Provider for JPAPersistenceStrategy that delays initialization until after
+     * WebloggerStartup.prepare() has been called.
+     */
+    private static class JPAPersistenceStrategyProvider implements Provider<JPAPersistenceStrategy> {
+        private final DatabaseProvider dbProvider;
+        
+        @com.google.inject.Inject
+        JPAPersistenceStrategyProvider(DatabaseProvider dbProvider) {
+            this.dbProvider = dbProvider;
+        }
+        
+        @Override
+        public JPAPersistenceStrategy get() {
+            try {
+                return new JPAPersistenceStrategy(dbProvider);
+            } catch (WebloggerException e) {
+                throw new RuntimeException("Failed to create JPAPersistenceStrategy", e);
+            }
+        }
+    }    
 }

@@ -19,38 +19,28 @@
 package org.apache.roller.weblogger.ui.struts2.util;
 
 import com.opensymphony.xwork2.ActionSupport;
-import org.apache.commons.text.StringEscapeUtils;
-import org.apache.roller.weblogger.business.UserManager;
-import org.apache.roller.weblogger.business.WebloggerFactory;
-import org.apache.roller.weblogger.config.WebloggerConfig;
-import org.apache.roller.weblogger.config.WebloggerRuntimeConfig;
-import org.apache.roller.weblogger.pojos.GlobalPermission;
 import org.apache.roller.weblogger.pojos.User;
 import org.apache.roller.weblogger.pojos.Weblog;
 import org.apache.roller.weblogger.pojos.WeblogPermission;
+import org.apache.roller.weblogger.pojos.GlobalPermission;
 import org.apache.roller.weblogger.ui.core.util.menu.Menu;
 import org.apache.roller.weblogger.ui.core.util.menu.MenuHelper;
 import org.apache.struts2.interceptor.RequestAware;
 
-import java.text.DateFormat;
-import java.text.SimpleDateFormat;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.stream.Collectors;
-import java.util.stream.IntStream;
 
 /**
- * Extends the Struts2 ActionSupport class to add in support for handling an
- * error and status success.  Other actions extending this one only need to
- * calle setError() and setSuccess() accordingly.
+ * Base Struts2 action class for Roller UI with error/success support.
+ * Provides core framework functionality for all UI actions.
  * 
- * NOTE: as a small convenience, all errors and messages are assumed to be keys
- * which point to a success in a resource bundle, so we automatically call
- * getText(key) on the param passed into setError() and setSuccess().
+ * Subclasses should extend specialized intermediate classes:
+ * - AdminAction: for global administration actions
+ * - CoreAction: for authentication and setup actions
+ * - EditorAction: for content editing actions
  */
 public abstract class UIAction extends ActionSupport
         implements UIActionPreparable, UISecurityEnforced, RequestAware {
@@ -65,13 +55,13 @@ public abstract class UIAction extends ActionSupport
     public static final String CANCEL = "cancel";
     
     // the authenticated user accessing this action, or null if client is not logged in
-    private User authenticatedUser = null;
+    protected User authenticatedUser = null;
     
     // the weblog this action is intended to work on, or null if no weblog specified
-    private Weblog actionWeblog = null;
+    protected Weblog actionWeblog = null;
     
     // the weblog handle of the action weblog
-    private String weblog = null;
+    protected String weblog = null;
     
     // action name (used by tabbed menu utility)
     protected String actionName = null;
@@ -84,9 +74,33 @@ public abstract class UIAction extends ActionSupport
 
     protected String salt = null;
     
+    // Helper for i18n support
+    protected I18nHelper i18nHelper = null;
+    
+    // Helper for date/time utilities
+    protected DateTimeHelper dateTimeHelper = null;
+    
+    // Helper for configuration access
+    protected ConfigHelper configHelper = null;
+    
+    // Helper for permission checking
+    protected PermissionHelper permissionHelper = null;
+    
     @Override
     public void myPrepare() {
-        // no-op
+        // Initialize helpers if not already done
+        if (i18nHelper == null) {
+            i18nHelper = new I18nHelper(this);
+        }
+        if (dateTimeHelper == null) {
+            dateTimeHelper = new DateTimeHelper(getLocale());
+        }
+        if (configHelper == null) {
+            configHelper = new ConfigHelper();
+        }
+        if (permissionHelper == null) {
+            permissionHelper = new PermissionHelper();
+        }
     }
 	
     @Override
@@ -134,13 +148,7 @@ public abstract class UIAction extends ActionSupport
     
     // convenient way to tell if user being dealt with is an admin
     public boolean isUserIsAdmin() {
-        try {
-            GlobalPermission adminPerm = new GlobalPermission( 
-                Collections.singletonList(GlobalPermission.ADMIN));
-            UserManager umgr = WebloggerFactory.getWeblogger().getUserManager();
-            return umgr.checkPermission(adminPerm, getAuthenticatedUser());
-        } catch (Exception e) {}
-        return false;
+        return permissionHelper.isUserAdmin(getAuthenticatedUser());
     }
 
     /**
@@ -153,84 +161,58 @@ public abstract class UIAction extends ActionSupport
     }
 
     public String getSiteURL() {
-        return WebloggerRuntimeConfig.getRelativeContextURL();
+        return configHelper.getSiteURL();
     }
     
     public String getAbsoluteSiteURL() {
-        return WebloggerRuntimeConfig.getAbsoluteContextURL();
+        return configHelper.getAbsoluteSiteURL();
     }
     
     public String getProp(String key) {
-        // first try static config
-        String value = WebloggerConfig.getProperty(key);
-        if(value == null) {
-            value = WebloggerRuntimeConfig.getProperty(key);
-        }
-        
-        return (value == null) ? key : value;
+        return configHelper.getProp(key);
     }
     
     public boolean getBooleanProp(String key) {
-        // first try static config
-        String value = WebloggerConfig.getProperty(key);
-        if(value == null) {
-            value = WebloggerRuntimeConfig.getProperty(key);
-        }
-        
-        return (value == null) ? false : Boolean.valueOf(value);
+        return configHelper.getBooleanProp(key);
     }
     
     public int getIntProp(String key) {
-        // first try static config
-        String value = WebloggerConfig.getProperty(key);
-        if(value == null) {
-            value = WebloggerRuntimeConfig.getProperty(key);
-        }
-        
-        return (value == null) ? 0 : Integer.valueOf(value);
+        return configHelper.getIntProp(key);
     }
 
     @Override
     public String getText(String aTextName) {
-        return super.getText(cleanTextKey(aTextName));
+        return i18nHelper.getText(aTextName);
     }
 
     @Override
     public String getText(String aTextName, String defaultValue) {
-        return super.getText(cleanTextKey(aTextName), cleanTextKey(defaultValue));
+        return i18nHelper.getText(aTextName, defaultValue);
     }
 
     @Override
     public String getText(String aTextName, String defaultValue, String obj) {
-        return super.getText(cleanTextKey(aTextName), cleanTextKey(defaultValue), cleanTextArg(obj));
+        return i18nHelper.getText(aTextName, defaultValue, obj);
     }
 
     @Override
     public String getText(String aTextName, List<?> args) {
-        return super.getText(cleanTextKey(aTextName), cleanArgs(args));
+        return i18nHelper.getText(aTextName, args);
     }
 
     @Override
     public String getText(String key, String[] args) {
-        return super.getText(cleanTextKey(key), cleanArgs(Arrays.asList(args)));
+        return i18nHelper.getText(key, args);
     }
 
     @Override
     public String getText(String aTextName, String defaultValue, List<?> args) {
-        List<Object> cleanedArgs = new ArrayList<>(args.size());
-        for (Object el : args) {
-            cleanedArgs.add(el instanceof String ? cleanTextArg((String) el) : el);
-        }
-        return super.getText(cleanTextKey(aTextName), cleanTextKey(defaultValue), cleanedArgs);
+        return i18nHelper.getText(aTextName, defaultValue, args);
     }
 
     @Override
     public String getText(String key, String defaultValue, String[] args) {
-        String[] cleanedArgs = new String[args.length];
-        for (int i = 0; i < args.length; ++i) {
-            cleanedArgs[i] = cleanTextArg(args[i]);
-        }
-        return super.getText(cleanTextKey(key), cleanTextKey(defaultValue), cleanedArgs);
+        return i18nHelper.getText(key, defaultValue, args);
     }
 
     public void addError(String errorKey) {
@@ -334,39 +316,31 @@ public abstract class UIAction extends ActionSupport
     
     
     public String getShortDateFormat() {
-        DateFormat sdf = DateFormat.getDateInstance(DateFormat.SHORT, getLocale());
-        if (sdf instanceof SimpleDateFormat) {
-            return ((SimpleDateFormat)sdf).toPattern();
-        }
-        return "yyyy/MM/dd";
+        return dateTimeHelper.getShortDateFormat();
     }
     
     public String getMediumDateFormat() {
-        DateFormat sdf = DateFormat.getDateInstance(DateFormat.MEDIUM, getLocale());
-        if (sdf instanceof SimpleDateFormat) {
-            return ((SimpleDateFormat)sdf).toPattern();
-        }
-        return "MMM dd, yyyy";
+        return dateTimeHelper.getMediumDateFormat();
     }
     
     public List<Locale> getLocalesList() {
-        return UIUtils.getLocales();
+        return dateTimeHelper.getLocalesList();
     }
     
     public List<String> getTimeZonesList() {
-        return UIUtils.getTimeZones();
+        return dateTimeHelper.getTimeZonesList();
     }
     
     public List<Integer> getHoursList() {
-        return IntStream.range(0, 24).boxed().collect(Collectors.toList());
+        return dateTimeHelper.getHoursList();
     }
     
     public List<Integer> getMinutesList() {
-        return IntStream.range(0, 60).boxed().collect(Collectors.toList());
+        return dateTimeHelper.getMinutesList();
     }
     
     public List<Integer> getSecondsList() {
-        return getMinutesList();
+        return dateTimeHelper.getSecondsList();
     }
     
     public List<KeyValueObject> getCommentDaysList() {
@@ -385,23 +359,17 @@ public abstract class UIAction extends ActionSupport
         return opts;
     }
 
+    
     private static String cleanExpressions(String s) {
         return (s == null || s.contains("${") || s.contains("%{")) ? "" : s;
     }
 
     public static String cleanTextKey(String s) {
-        if (s == null || s.isEmpty()) {
-            return s;
-        }
-        // escape HTML
-        return StringEscapeUtils.escapeHtml4(cleanExpressions(s));
+        return I18nHelper.cleanTextKey(s);
     }
 
     public static String cleanTextArg(String s) {
-        if (s == null || s.isEmpty()) {
-            return s;
-        }
-        return StringEscapeUtils.escapeHtml4(s);
+        return I18nHelper.cleanTextArg(s);
     }
 
     private List<?> cleanArgs(List<?> args) {

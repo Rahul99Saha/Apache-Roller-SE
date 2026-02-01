@@ -581,7 +581,7 @@ limitations under the License.
         <dependency>
             <groupId>org.mockito</groupId>
             <artifactId>mockito-core</artifactId>
-            <version>5.15.2</version>
+            <version>5.16.1</version>
             <scope>test</scope>
         </dependency>
 
@@ -725,10 +725,15 @@ limitations under the License.
                 <artifactId>maven-surefire-plugin</artifactId>
                 <version>${maven-surefire.version}</version>
                 <configuration>
+                    <argLine>--add-opens java.base/java.lang=ALL-UNNAMED --add-opens java.base/java.util=ALL-UNNAMED</argLine>
                     <systemProperties>
                         <property>
                             <name>project.build.directory</name>
                             <value>${basedir}/target</value>
+                        </property>
+                        <property>
+                            <name>mockito.mock-maker</name>
+                            <value>inline</value>
                         </property>
                     </systemProperties>
                     <trimStackTrace>false</trimStackTrace>
