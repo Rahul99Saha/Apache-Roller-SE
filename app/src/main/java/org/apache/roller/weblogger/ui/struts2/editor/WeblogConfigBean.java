@@ -22,12 +22,37 @@ import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.text.StringEscapeUtils;
 import org.apache.roller.weblogger.pojos.Weblog;
 
-
 /**
  * Bean used to manage data submitted to WeblogConfig action.
+ * 
+ * <p>
+ * This class uses composition with focused sub-beans for improved
+ * modularization:
+ * <ul>
+ * <li>{@link WeblogBasicConfigBean} - handle, name, tagline, about, icon,
+ * active</li>
+ * <li>{@link WeblogCommentConfigBean} - comment settings and moderation</li>
+ * <li>{@link WeblogDisplayConfigBean} - locale, timezone, display settings</li>
+ * <li>{@link WeblogSettingsConfigBean} - editor, plugins, API, analytics</li>
+ * </ul>
+ * 
+ * <p>
+ * Existing getters/setters are maintained for backward compatibility.
+ * 
+ * @see WeblogBasicConfigBean
+ * @see WeblogCommentConfigBean
+ * @see WeblogDisplayConfigBean
+ * @see WeblogSettingsConfigBean
  */
 public class WeblogConfigBean {
-    
+
+    // Composition: focused sub-beans
+    private final WeblogBasicConfigBean basicConfig = new WeblogBasicConfigBean();
+    private final WeblogCommentConfigBean commentConfig = new WeblogCommentConfigBean();
+    private final WeblogDisplayConfigBean displayConfig = new WeblogDisplayConfigBean();
+    private final WeblogSettingsConfigBean settingsConfig = new WeblogSettingsConfigBean();
+
+    // Legacy fields maintained for backward compatibility
     private String handle = null;
     private String name = null;
     private String tagline = null;
@@ -52,156 +77,172 @@ public class WeblogConfigBean {
     private String about = null;
 
     private String analyticsCode = null;
-    
+
     private String bloggerCategoryId = null;
     private String[] defaultPluginsArray = null;
     private boolean applyCommentDefaults = false;
-    
-    
+
+    // Sub-bean accessors for new code
+    public WeblogBasicConfigBean getBasicConfig() {
+        return basicConfig;
+    }
+
+    public WeblogCommentConfigBean getCommentConfig() {
+        return commentConfig;
+    }
+
+    public WeblogDisplayConfigBean getDisplayConfig() {
+        return displayConfig;
+    }
+
+    public WeblogSettingsConfigBean getSettingsConfig() {
+        return settingsConfig;
+    }
+
     public String getHandle() {
         return this.handle;
     }
-    
-    public void setHandle( String handle ) {
+
+    public void setHandle(String handle) {
         this.handle = handle;
     }
-    
+
     public String getName() {
         return this.name;
     }
-    
-    public void setName( String name ) {
+
+    public void setName(String name) {
         this.name = name;
     }
-    
+
     public String getTagline() {
         return this.tagline;
     }
-    
-    public void setTagline( String tagline ) {
+
+    public void setTagline(String tagline) {
         this.tagline = tagline;
     }
-    
+
     public boolean getEnableBloggerApi() {
         return this.enableBloggerApi;
     }
-    
-    public void setEnableBloggerApi( boolean enableBloggerApi ) {
+
+    public void setEnableBloggerApi(boolean enableBloggerApi) {
         this.enableBloggerApi = enableBloggerApi;
     }
-    
+
     public String getEditorPage() {
         return this.editorPage;
     }
-    
-    public void setEditorPage( String editorPage ) {
+
+    public void setEditorPage(String editorPage) {
         this.editorPage = editorPage;
     }
-    
+
     public String getBannedwordslist() {
         return this.bannedwordslist;
     }
-    
-    public void setBannedwordslist( String bannedwordslist ) {
+
+    public void setBannedwordslist(String bannedwordslist) {
         this.bannedwordslist = bannedwordslist;
     }
-    
+
     public boolean getAllowComments() {
         return this.allowComments;
     }
-    
-    public void setAllowComments( boolean allowComments ) {
+
+    public void setAllowComments(boolean allowComments) {
         this.allowComments = allowComments;
     }
-    
+
     public boolean getDefaultAllowComments() {
         return this.defaultAllowComments;
     }
-    
-    public void setDefaultAllowComments( boolean defaultAllowComments ) {
+
+    public void setDefaultAllowComments(boolean defaultAllowComments) {
         this.defaultAllowComments = defaultAllowComments;
     }
-    
+
     public String getDefaultCommentDays() {
         return this.defaultCommentDays;
     }
-    
-    public void setDefaultCommentDays( String defaultCommentDays ) {
+
+    public void setDefaultCommentDays(String defaultCommentDays) {
         this.defaultCommentDays = defaultCommentDays;
     }
-    
+
     public boolean getModerateComments() {
         return this.moderateComments;
     }
-    
-    public void setModerateComments( boolean moderateComments ) {
+
+    public void setModerateComments(boolean moderateComments) {
         this.moderateComments = moderateComments;
     }
-    
+
     public boolean getEmailComments() {
         return this.emailComments;
     }
-    
-    public void setEmailComments( boolean emailComments ) {
+
+    public void setEmailComments(boolean emailComments) {
         this.emailComments = emailComments;
     }
-    
+
     public String getEmailAddress() {
         return this.emailAddress;
     }
-    
-    public void setEmailAddress( String emailAddress ) {
+
+    public void setEmailAddress(String emailAddress) {
         this.emailAddress = emailAddress;
     }
-    
+
     public String getLocale() {
         return this.locale;
     }
-    
-    public void setLocale( String locale ) {
+
+    public void setLocale(String locale) {
         this.locale = locale;
     }
-    
+
     public String getTimeZone() {
         return this.timeZone;
     }
-    
-    public void setTimeZone( String timeZone ) {
+
+    public void setTimeZone(String timeZone) {
         this.timeZone = timeZone;
     }
-    
+
     public int getEntryDisplayCount() {
         return this.entryDisplayCount;
     }
-    
-    public void setEntryDisplayCount( int entryDisplayCount ) {
+
+    public void setEntryDisplayCount(int entryDisplayCount) {
         this.entryDisplayCount = entryDisplayCount;
     }
-    
+
     public boolean getCommentModerationRequired() {
         return this.commentModerationRequired;
     }
-    
-    public void setCommentModerationRequired( boolean commentModerationRequired ) {
+
+    public void setCommentModerationRequired(boolean commentModerationRequired) {
         this.commentModerationRequired = commentModerationRequired;
     }
-    
+
     public boolean isEnableMultiLang() {
         return this.enableMultiLang;
     }
-    
-    public void setEnableMultiLang( boolean enableMultiLang ) {
+
+    public void setEnableMultiLang(boolean enableMultiLang) {
         this.enableMultiLang = enableMultiLang;
     }
-    
+
     public boolean isShowAllLangs() {
         return this.showAllLangs;
     }
-    
-    public void setShowAllLangs( boolean showAllLangs ) {
+
+    public void setShowAllLangs(boolean showAllLangs) {
         this.showAllLangs = showAllLangs;
     }
-    
+
     public String getIcon() {
         return icon;
     }
@@ -217,11 +258,11 @@ public class WeblogConfigBean {
     public void setAbout(String about) {
         this.about = about;
     }
-    
+
     public String getBloggerCategoryId() {
         return bloggerCategoryId;
     }
-    
+
     public void setBloggerCategoryId(String bloggerCategoryId) {
         this.bloggerCategoryId = bloggerCategoryId;
     }
@@ -233,14 +274,15 @@ public class WeblogConfigBean {
     public void setDefaultPluginsArray(String[] strings) {
         defaultPluginsArray = strings;
     }
+
     public boolean getApplyCommentDefaults() {
         return applyCommentDefaults;
     }
-    
+
     public void setApplyCommentDefaults(boolean applyCommentDefaults) {
         this.applyCommentDefaults = applyCommentDefaults;
     }
-    
+
     public boolean getActive() {
         return active;
     }
@@ -258,7 +300,7 @@ public class WeblogConfigBean {
     }
 
     public void copyFrom(Weblog dataHolder) {
-        
+
         this.handle = dataHolder.getHandle();
         this.name = dataHolder.getName();
         this.tagline = dataHolder.getTagline();
@@ -267,7 +309,7 @@ public class WeblogConfigBean {
         this.bannedwordslist = dataHolder.getBannedwordslist();
         this.allowComments = dataHolder.getAllowComments();
         this.defaultAllowComments = dataHolder.getDefaultAllowComments();
-        this.defaultCommentDays = ""+dataHolder.getDefaultCommentDays();
+        this.defaultCommentDays = "" + dataHolder.getDefaultCommentDays();
         this.moderateComments = dataHolder.getModerateComments();
         this.emailComments = dataHolder.getEmailComments();
         this.emailAddress = dataHolder.getEmailAddress();
@@ -289,8 +331,7 @@ public class WeblogConfigBean {
             defaultPluginsArray = StringUtils.split(dataHolder.getDefaultPlugins(), ",");
         }
     }
-    
-    
+
     public void copyTo(Weblog dataHolder) {
         dataHolder.setName(this.name);
         dataHolder.setTagline(this.tagline);
@@ -315,7 +356,5 @@ public class WeblogConfigBean {
         dataHolder.setAnalyticsCode(this.analyticsCode);
         dataHolder.setDefaultCommentDays(Integer.parseInt(this.defaultCommentDays));
     }
-    
-
 
 }
