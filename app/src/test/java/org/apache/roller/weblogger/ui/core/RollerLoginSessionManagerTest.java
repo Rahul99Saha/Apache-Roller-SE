@@ -40,23 +40,25 @@ class RollerLoginSessionManagerTest {
 
     @Test
     void testRegisterSession() {
-        RollerSession mockSession = mock(RollerSession.class);
+        // Use real RollerSession instead of mock (Java 25 compatibility)
+        RollerSession realSession = new RollerSession();
         String userName = "testUser";
 
-        sessionManager.register(userName, mockSession);
+        sessionManager.register(userName, realSession);
 
-        verify(mockCache).put(userName, mockSession);
+        verify(mockCache).put(userName, realSession);
     }
 
     @Test
     void testGetSession() {
-        RollerSession mockSession = mock(RollerSession.class);
+        // Use real RollerSession instead of mock (Java 25 compatibility)
+        RollerSession realSession = new RollerSession();
         String userName = "testUser";
-        when(mockCache.get(userName)).thenReturn(mockSession);
+        when(mockCache.get(userName)).thenReturn(realSession);
 
         RollerSession result = sessionManager.get(userName);
 
-        assertEquals(mockSession, result);
+        assertEquals(realSession, result);
         verify(mockCache).get(userName);
     }
 
@@ -71,20 +73,22 @@ class RollerLoginSessionManagerTest {
 
     @Test
     void testCacheHandlerInvalidation() {
-        User mockUser = mock(User.class);
+        // Use real User object instead of mock (Java 25 compatibility)
+        User realUser = new User();
         String userName = "testUser";
-        when(mockUser.getUserName()).thenReturn(userName);
+        realUser.setUserName(userName);
 
-        sessionManager.new SessionCacheHandler().invalidate(mockUser);
+        sessionManager.new SessionCacheHandler().invalidate(realUser);
 
         verify(mockCache).remove(userName);
     }
 
     @Test
     void testNullInputHandling() {
-        RollerSession mockSession = mock(RollerSession.class);
+        // Use real RollerSession instead of mock (Java 25 compatibility)
+        RollerSession realSession = new RollerSession();
 
-        sessionManager.register(null, mockSession);
+        sessionManager.register(null, realSession);
         sessionManager.invalidate(null);
         sessionManager.get(null);
 

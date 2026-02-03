@@ -243,13 +243,15 @@ public class WeblogEntry implements Serializable {
         this.website = website;
     }
     
+    /**
+     * Get the creator User object for this entry.
+     * 
+     * @deprecated Use WeblogQueryService.getCreator(entry) instead.
+     *             Access via WebloggerFactory.getWeblogger().getWeblogQueryService()
+     */
+    @Deprecated
     public User getCreator() {
-        try {
-            return WebloggerFactory.getWeblogger().getUserManager().getUserByUserName(getCreatorUserName());
-        } catch (Exception e) {
-            mLogger.error("ERROR fetching user object for username: " + getCreatorUserName(), e);
-        }
-        return null;
+        return WebloggerFactory.getWeblogger().getWeblogQueryService().getCreator(this);
     }   
     
     public String getCreatorUserName() {
@@ -712,26 +714,27 @@ public class WeblogEntry implements Serializable {
     
     //------------------------------------------------------------------------
     
+    /**
+     * Get comments for this entry.
+     * 
+     * @deprecated Use WeblogQueryService.getEntryComments(entry, approvedOnly) instead.
+     *             Access via WebloggerFactory.getWeblogger().getWeblogQueryService()
+     */
+    @Deprecated
     public List<WeblogEntryComment> getComments() {
         return getComments(true, true);
     }
     
     /**
-     * TODO: why is this method exposed to users with ability to get spam/non-approved comments?
+     * Get comments for this entry.
+     * 
+     * @deprecated Use WeblogQueryService.getEntryComments(entry, approvedOnly) instead.
+     *             Access via WebloggerFactory.getWeblogger().getWeblogQueryService()
      */
     @Deprecated
     public List<WeblogEntryComment> getComments(boolean ignoreSpam, boolean approvedOnly) {
-        try {
-            WeblogEntryManager wmgr = WebloggerFactory.getWeblogger().getWeblogEntryManager();
-
-            CommentSearchCriteria csc = new CommentSearchCriteria();
-            csc.setWeblog(getWebsite());
-            csc.setEntry(this);
-            csc.setStatus(approvedOnly ? WeblogEntryComment.ApprovalStatus.APPROVED : null);
-            return wmgr.getComments(csc);
-        } catch (WebloggerException alreadyLogged) {}
-        
-        return Collections.emptyList();
+        return WebloggerFactory.getWeblogger().getWeblogQueryService()
+                .getEntryComments(this, approvedOnly);
     }
     
     public int getCommentCount() {
@@ -742,9 +745,13 @@ public class WeblogEntry implements Serializable {
         
     /**
      * Returns absolute entry permalink.
+     * 
+     * @deprecated Use WeblogQueryService.getPermalink(entry) instead.
+     *             Access via WebloggerFactory.getWeblogger().getWeblogQueryService()
      */
+    @Deprecated
     public String getPermalink() {
-        return WebloggerFactory.getWeblogger().getUrlStrategy().getWeblogEntryURL(getWebsite(), null, getAnchor(), true);
+        return WebloggerFactory.getWeblogger().getWeblogQueryService().getPermalink(this);
     }
     
     /**
@@ -907,34 +914,14 @@ public class WeblogEntry implements Serializable {
 
     /**
      * Determine if the specified user has permissions to edit this entry.
+     * 
+     * @deprecated Use WeblogQueryService.hasWritePermissions(entry, user) instead.
+     *             Access via WebloggerFactory.getWeblogger().getWeblogQueryService()
      */
+    @Deprecated
     public boolean hasWritePermissions(User user) throws WebloggerException {
-        
-        // global admins can hack whatever they want
-        GlobalPermission adminPerm = 
-            new GlobalPermission(Collections.singletonList(GlobalPermission.ADMIN));
-        boolean hasAdmin = WebloggerFactory.getWeblogger().getUserManager()
-            .checkPermission(adminPerm, user); 
-        if (hasAdmin) {
-            return true;
-        }
-        
-        WeblogPermission perm;
-        try {
-            // if user is an author then post status defaults to PUBLISHED, otherwise PENDING
-            UserManager umgr = WebloggerFactory.getWeblogger().getUserManager();
-            perm = umgr.getWeblogPermission(getWebsite(), user);
-            
-        } catch (WebloggerException ex) {
-            // security interceptor should ensure this never happens
-            mLogger.error("ERROR retrieving user's permission", ex);
-            return false;
-        }
-
-        boolean author = perm.hasAction(WeblogPermission.POST) || perm.hasAction(WeblogPermission.ADMIN);
-        boolean limited = !author && perm.hasAction(WeblogPermission.EDIT_DRAFT);
-        
-        return author || (limited && (status == PubStatus.DRAFT || status == PubStatus.PENDING));
+        return WebloggerFactory.getWeblogger().getWeblogQueryService()
+                .hasWritePermissions(this, user);
     }
     
     /**

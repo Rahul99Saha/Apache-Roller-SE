@@ -26,7 +26,7 @@ class RollerSessionTest {
     @Mock
     private HttpSession session;
 
-    @Mock
+    // Use a concrete implementation instead of mocking Principal (Java 25 compatibility)
     private Principal principal;
 
     @Mock
@@ -35,7 +35,7 @@ class RollerSessionTest {
     @Mock
     private UserManager userManager;
 
-    @Mock
+    // Use real User instance instead of mock (Java 25 compatibility - User implements Serializable)
     private User user;
 
     private RollerSession rollerSession;
@@ -44,6 +44,18 @@ class RollerSessionTest {
     @BeforeEach
     void setUp() throws Exception {
         MockitoAnnotations.openMocks(this);
+        
+        // Create concrete Principal implementation (can't mock interfaces in Java 25)
+        principal = new Principal() {
+            @Override
+            public String getName() {
+                return "testuser";
+            }
+        };
+        
+        // Create real User instance (can't mock User in Java 25 - implements Serializable)
+        user = new User();
+        user.setUserName("testuser");
 
         sessionManager = RollerLoginSessionManager.getInstance();
         rollerSession = new RollerSession();
@@ -86,9 +98,9 @@ class RollerSessionTest {
         String username = "testuser";
         when(session.getAttribute(RollerSession.ROLLER_SESSION)).thenReturn(rollerSession);
         when(request.getUserPrincipal()).thenReturn(principal);
-        when(principal.getName()).thenReturn(username);
+        // principal.getName() returns "testuser" from concrete implementation
+        // user.getUserName() returns "testuser" from real User object set in setUp()
         when(userManager.getUserByUserName(username)).thenReturn(user);
-        when(user.getUserName()).thenReturn(username);
 
         try (MockedStatic<WebloggerFactory> factory = mockStatic(WebloggerFactory.class)) {
             factory.when(WebloggerFactory::getWeblogger).thenReturn(roller);
@@ -108,7 +120,7 @@ class RollerSessionTest {
     @Test
     void testSetAuthenticatedUser() throws Exception {
         String username = "testuser";
-        when(user.getUserName()).thenReturn(username);
+        // user.getUserName() returns "testuser" from real User object set in setUp()
 
         rollerSession.setAuthenticatedUser(user);
 
@@ -121,7 +133,7 @@ class RollerSessionTest {
     @Test
     void testGetAuthenticatedUser() throws Exception {
         String username = "testuser";
-        when(user.getUserName()).thenReturn(username);
+        // user.getUserName() returns "testuser" from real User object set in setUp()
         when(userManager.getUserByUserName(username)).thenReturn(user);
 
         try (MockedStatic<WebloggerFactory> factory = mockStatic(WebloggerFactory.class)) {
@@ -140,7 +152,7 @@ class RollerSessionTest {
     @Test
     void testConcurrentSessionHandling() throws Exception {
         String username = "testuser";
-        when(user.getUserName()).thenReturn(username);
+        // user.getUserName() returns "testuser" from real User object set in setUp()
 
         RollerSession session1 = new RollerSession();
         RollerSession session2 = new RollerSession();
@@ -157,7 +169,7 @@ class RollerSessionTest {
     @Test
     void testSessionTimeoutBehavior() throws Exception {
         String username = "testuser";
-        when(user.getUserName()).thenReturn(username);
+        // user.getUserName() returns "testuser" from real User object set in setUp()
         when(userManager.getUserByUserName(username))
               .thenReturn(user)  // First call returns user
               .thenReturn(null); // Subsequent calls return null

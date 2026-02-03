@@ -153,18 +153,13 @@ public class Weblog implements Serializable {
 
     /**
      * Get the Theme object in use by this weblog, or null if no theme selected.
+     * 
+     * @deprecated Use WeblogQueryService.getTheme(weblog) instead.
+     *             Access via WebloggerFactory.getWeblogger().getWeblogQueryService()
      */
+    @Deprecated
     public WeblogTheme getTheme() {
-        try {
-            // let the ThemeManager handle it
-            ThemeManager themeMgr = WebloggerFactory.getWeblogger().getThemeManager();
-            return themeMgr.getTheme(this);
-        } catch (WebloggerException ex) {
-            log.error("Error getting theme for weblog - " + getHandle(), ex);
-        }
-
-        // TODO: maybe we should return a default theme in this case?
-        return null;
+        return WebloggerFactory.getWeblogger().getWeblogQueryService().getTheme(this);
     }
 
     /**
@@ -214,14 +209,13 @@ public class Weblog implements Serializable {
 
     /**
      * Original creator of website.
+     * 
+     * @deprecated Use WeblogQueryService.getCreator(weblog) instead.
+     *             Access via WebloggerFactory.getWeblogger().getWeblogQueryService()
      */
+    @Deprecated
     public org.apache.roller.weblogger.pojos.User getCreator() {
-        try {
-            return WebloggerFactory.getWeblogger().getUserManager().getUserByUserName(creator);
-        } catch (Exception e) {
-            log.error("ERROR fetching user object for username: " + creator, e);
-        }
-        return null;
+        return WebloggerFactory.getWeblogger().getWeblogQueryService().getCreator(this);
     }
 
     /**
@@ -428,26 +422,25 @@ public class Weblog implements Serializable {
 
     /**
      * Returns true if user has all permission action specified.
+     * 
+     * @deprecated Use WeblogQueryService.hasUserPermissions(weblog, user, actions) instead.
+     *             Access via WebloggerFactory.getWeblogger().getWeblogQueryService()
      */
+    @Deprecated
     public boolean hasUserPermission(User user, String action) {
         return hasUserPermissions(user, Collections.singletonList(action));
     }
 
     /**
      * Returns true if user has all permissions actions specified in the weblog.
+     * 
+     * @deprecated Use WeblogQueryService.hasUserPermissions(weblog, user, actions) instead.
+     *             Access via WebloggerFactory.getWeblogger().getWeblogQueryService()
      */
+    @Deprecated
     public boolean hasUserPermissions(User user, List<String> actions) {
-        try {
-            // look for user in website's permissions
-            UserManager umgr = WebloggerFactory.getWeblogger().getUserManager();
-            WeblogPermission userPerms = new WeblogPermission(this, user, actions);
-            return umgr.checkPermission(userPerms, user);
-
-        } catch (WebloggerException ex) {
-            // something is going seriously wrong, not much we can do here
-            log.error("ERROR checking user permssion", ex);
-        }
-        return false;
+        return WebloggerFactory.getWeblogger().getWeblogQueryService()
+                .hasUserPermissions(this, user, actions);
     }
 
     public int getEntryDisplayCount() {
@@ -537,12 +530,22 @@ public class Weblog implements Serializable {
         this.showAllLangs = showAllLangs;
     }
 
+    /**
+     * @deprecated Use WeblogQueryService.getWeblogURL(weblog) instead.
+     *             Access via WebloggerFactory.getWeblogger().getWeblogQueryService()
+     */
+    @Deprecated
     public String getURL() {
-        return WebloggerFactory.getWeblogger().getUrlStrategy().getWeblogURL(this, null, false);
+        return WebloggerFactory.getWeblogger().getWeblogQueryService().getWeblogURL(this);
     }
 
+    /**
+     * @deprecated Use WeblogQueryService.getWeblogAbsoluteURL(weblog) instead.
+     *             Access via WebloggerFactory.getWeblogger().getWeblogQueryService()
+     */
+    @Deprecated
     public String getAbsoluteURL() {
-        return WebloggerFactory.getWeblogger().getUrlStrategy().getWeblogURL(this, null, true);
+        return WebloggerFactory.getWeblogger().getWeblogQueryService().getWeblogAbsoluteURL(this);
     }
 
     /**
@@ -582,16 +585,15 @@ public class Weblog implements Serializable {
 
     /**
      * Get initialized plugins for use during rendering process.
+     * 
+     * @deprecated Use WeblogQueryService.getInitializedPlugins(weblog) instead.
+     *             Access via WebloggerFactory.getWeblogger().getWeblogQueryService()
      */
+    @Deprecated
     public Map<String, WeblogEntryPlugin> getInitializedPlugins() {
         if (initializedPlugins == null) {
-            try {
-                Weblogger roller = WebloggerFactory.getWeblogger();
-                PluginManager ppmgr = roller.getPluginManager();
-                initializedPlugins = ppmgr.getWeblogEntryPlugins(this);
-            } catch (Exception e) {
-                log.error("ERROR: initializing plugins");
-            }
+            initializedPlugins = WebloggerFactory.getWeblogger().getWeblogQueryService()
+                    .getInitializedPlugins(this);
         }
         return initializedPlugins;
     }

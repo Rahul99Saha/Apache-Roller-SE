@@ -21,12 +21,18 @@ import java.util.Calendar;
 import java.util.Collections;
 import java.util.Date;
 import java.util.List;
+import java.util.Map;
 
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.apache.roller.weblogger.WebloggerException;
+import org.apache.roller.weblogger.business.plugins.PluginManager;
+import org.apache.roller.weblogger.business.plugins.entry.WeblogEntryPlugin;
+import org.apache.roller.weblogger.business.themes.ThemeManager;
 import org.apache.roller.weblogger.pojos.CommentSearchCriteria;
+import org.apache.roller.weblogger.pojos.GlobalPermission;
 import org.apache.roller.weblogger.pojos.TagStat;
+import org.apache.roller.weblogger.pojos.User;
 import org.apache.roller.weblogger.pojos.Weblog;
 import org.apache.roller.weblogger.pojos.WeblogBookmarkFolder;
 import org.apache.roller.weblogger.pojos.WeblogCategory;
@@ -35,12 +41,15 @@ import org.apache.roller.weblogger.pojos.WeblogEntry.PubStatus;
 import org.apache.roller.weblogger.pojos.WeblogEntryComment;
 import org.apache.roller.weblogger.pojos.WeblogEntrySearchCriteria;
 import org.apache.roller.weblogger.pojos.WeblogHitCount;
+import org.apache.roller.weblogger.pojos.WeblogPermission;
+import org.apache.roller.weblogger.pojos.WeblogTheme;
 
 /**
  * Service class for weblog-related queries.
  * 
- * This class extracts query logic from Weblog.java (God Class refactoring).
- * Instead of the Weblog POJO accessing business managers directly,
+ * This class extracts query logic from Weblog.java and WeblogEntry.java
+ * to break cyclic dependencies between POJOs and business layer.
+ * Instead of POJOs accessing business managers directly,
  * this service provides a clean separation of concerns.
  * 
  * Usage:
@@ -50,6 +59,7 @@ import org.apache.roller.weblogger.pojos.WeblogHitCount;
  * 10);
  * 
  * @see Weblog
+ * @see WeblogEntry
  */
 public class WeblogQueryService {
 
@@ -58,6 +68,10 @@ public class WeblogQueryService {
 
     private final WeblogEntryManager weblogEntryManager;
     private final BookmarkManager bookmarkManager;
+    private final UserManager userManager;
+    private final ThemeManager themeManager;
+    private final PluginManager pluginManager;
+    private final URLStrategy urlStrategy;
 
     /**
      * Constructor with dependency injection.
@@ -65,7 +79,229 @@ public class WeblogQueryService {
     public WeblogQueryService(WeblogEntryManager weblogEntryManager, BookmarkManager bookmarkManager) {
         this.weblogEntryManager = weblogEntryManager;
         this.bookmarkManager = bookmarkManager;
+        // These will be injected via Weblogger - null-safe access through getters
+        this.userManager = null;
+        this.themeManager = null;
+        this.pluginManager = null;
+        this.urlStrategy = null;
     }
+
+    /**
+     * Full constructor with all dependencies.
+     */
+    public WeblogQueryService(WeblogEntryManager weblogEntryManager, 
+                              BookmarkManager bookmarkManager,
+                              UserManager userManager,
+                              ThemeManager themeManager,
+                              PluginManager pluginManager,
+                              URLStrategy urlStrategy) {
+        this.weblogEntryManager = weblogEntryManager;
+        this.bookmarkManager = bookmarkManager;
+        this.userManager = userManager;
+        this.themeManager = themeManager;
+        this.pluginManager = pluginManager;
+        this.urlStrategy = urlStrategy;
+    }
+
+    // ========================================================================
+    // New methods to break cyclic dependencies (moved from Weblog.java)
+    // ========================================================================
+
+    /**
+     * Get the Theme object in use by a weblog.
+     * 
+     * @param weblog The weblog to get theme for
+     * @return WeblogTheme The theme for the weblog, or null if error
+     */
+    public WeblogTheme getTheme(Weblog weblog) {
+        try {
+            if (themeManager != null) {
+                return themeManager.getTheme(weblog);
+            }
+            // Fallback to WebloggerFactory if not injected
+            return WebloggerFactory.getWeblogger().getThemeManager().getTheme(weblog);
+        } catch (WebloggerException ex) {
+            log.error("Error getting theme for weblog - " + weblog.getHandle(), ex);
+        }
+        return null;
+    }
+
+    /**
+     * Get the creator User object for a weblog.
+     * 
+     * @param weblog The weblog to get creator for
+     * @return User The creator user, or null if not found
+     */
+    public User getCreator(Weblog weblog) {
+        try {
+            UserManager umgr = getUserManager();
+            return umgr.getUserByUserName(weblog.getCreatorUserName());
+        } catch (Exception e) {
+            log.error("ERROR fetching user object for username: " + weblog.getCreatorUserName(), e);
+        }
+        return null;
+    }
+
+    /**
+     * Get the creator User object for a weblog entry.
+     * 
+     * @param entry The weblog entry to get creator for
+     * @return User The creator user, or null if not found
+     */
+    public User getCreator(WeblogEntry entry) {
+        try {
+            UserManager umgr = getUserManager();
+            return umgr.getUserByUserName(entry.getCreatorUserName());
+        } catch (Exception e) {
+            log.error("ERROR fetching user object for username: " + entry.getCreatorUserName(), e);
+        }
+        return null;
+    }
+
+    /**
+     * Check if user has specified permission actions in a weblog.
+     * 
+     * @param weblog  The weblog to check permissions for
+     * @param user    The user to check
+     * @param actions List of permission actions to check
+     * @return true if user has all specified permissions
+     */
+    public boolean hasUserPermissions(Weblog weblog, User user, List<String> actions) {
+        try {
+            UserManager umgr = getUserManager();
+            WeblogPermission userPerms = new WeblogPermission(weblog, user, actions);
+            return umgr.checkPermission(userPerms, user);
+        } catch (WebloggerException ex) {
+            log.error("ERROR checking user permission", ex);
+        }
+        return false;
+    }
+
+    /**
+     * Get the URL for a weblog (relative).
+     * 
+     * @param weblog The weblog to get URL for
+     * @return The weblog URL
+     */
+    public String getWeblogURL(Weblog weblog) {
+        return getUrlStrategy().getWeblogURL(weblog, null, false);
+    }
+
+    /**
+     * Get the absolute URL for a weblog.
+     * 
+     * @param weblog The weblog to get URL for
+     * @return The absolute weblog URL
+     */
+    public String getWeblogAbsoluteURL(Weblog weblog) {
+        return getUrlStrategy().getWeblogURL(weblog, null, true);
+    }
+
+    /**
+     * Get initialized plugins for a weblog.
+     * 
+     * @param weblog The weblog to get plugins for
+     * @return Map of initialized plugins
+     */
+    public Map<String, WeblogEntryPlugin> getInitializedPlugins(Weblog weblog) {
+        try {
+            PluginManager ppmgr = getPluginManager();
+            return ppmgr.getWeblogEntryPlugins(weblog);
+        } catch (Exception e) {
+            log.error("ERROR: initializing plugins");
+        }
+        return null;
+    }
+
+    /**
+     * Get comments for a weblog entry.
+     * 
+     * @param entry        The entry to get comments for
+     * @param approvedOnly Whether to return only approved comments
+     * @return List of comments
+     */
+    public List<WeblogEntryComment> getEntryComments(WeblogEntry entry, boolean approvedOnly) {
+        try {
+            CommentSearchCriteria csc = new CommentSearchCriteria();
+            csc.setWeblog(entry.getWebsite());
+            csc.setEntry(entry);
+            csc.setStatus(approvedOnly ? WeblogEntryComment.ApprovalStatus.APPROVED : null);
+            return weblogEntryManager.getComments(csc);
+        } catch (WebloggerException e) {
+            log.error("ERROR getting comments for entry", e);
+        }
+        return Collections.emptyList();
+    }
+
+    /**
+     * Check if user has write permissions for a weblog entry.
+     * 
+     * @param entry The entry to check permissions for
+     * @param user  The user to check
+     * @return true if user can write to this entry
+     */
+    public boolean hasWritePermissions(WeblogEntry entry, User user) {
+        try {
+            UserManager umgr = getUserManager();
+            
+            // global admins can hack whatever they want
+            GlobalPermission adminPerm = 
+                new GlobalPermission(Collections.singletonList(GlobalPermission.ADMIN));
+            if (umgr.checkPermission(adminPerm, user)) {
+                return true;
+            }
+            
+            WeblogPermission perm = umgr.getWeblogPermission(entry.getWebsite(), user);
+            if (perm == null) {
+                return false;
+            }
+            
+            boolean author = perm.hasAction(WeblogPermission.POST) || perm.hasAction(WeblogPermission.ADMIN);
+            boolean limited = !author && perm.hasAction(WeblogPermission.EDIT_DRAFT);
+            
+            return author || (limited && (entry.getStatus() == PubStatus.DRAFT || 
+                                          entry.getStatus() == PubStatus.PENDING));
+        } catch (WebloggerException ex) {
+            log.error("ERROR checking write permissions", ex);
+        }
+        return false;
+    }
+
+    /**
+     * Get permalink for a weblog entry.
+     * 
+     * @param entry The entry to get permalink for
+     * @return The absolute permalink URL
+     */
+    public String getPermalink(WeblogEntry entry) {
+        return getUrlStrategy().getWeblogEntryURL(entry.getWebsite(), null, entry.getAnchor(), true);
+    }
+
+    // Helper methods for lazy access to managers
+    private UserManager getUserManager() {
+        if (userManager != null) {
+            return userManager;
+        }
+        return WebloggerFactory.getWeblogger().getUserManager();
+    }
+
+    private URLStrategy getUrlStrategy() {
+        if (urlStrategy != null) {
+            return urlStrategy;
+        }
+        return WebloggerFactory.getWeblogger().getUrlStrategy();
+    }
+
+    private PluginManager getPluginManager() {
+        if (pluginManager != null) {
+            return pluginManager;
+        }
+        return WebloggerFactory.getWeblogger().getPluginManager();
+    }
+
+    // ========================================================================
+    // Original methods (existing functionality)
+    // ========================================================================
 
     /**
      * Get weblog entry by anchor.

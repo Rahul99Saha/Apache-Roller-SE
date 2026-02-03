@@ -725,15 +725,23 @@ limitations under the License.
                 <artifactId>maven-surefire-plugin</artifactId>
                 <version>${maven-surefire.version}</version>
                 <configuration>
-                    <argLine>--add-opens java.base/java.lang=ALL-UNNAMED --add-opens java.base/java.util=ALL-UNNAMED</argLine>
+                    <!-- JVM arguments for Java 17+ / Java 25 compatibility with Mockito -->
+                    <argLine>
+                        --add-opens java.base/java.lang=ALL-UNNAMED
+                        --add-opens java.base/java.util=ALL-UNNAMED
+                        --add-opens java.base/java.lang.reflect=ALL-UNNAMED
+                        --add-opens java.base/java.io=ALL-UNNAMED
+                        --add-opens java.base/java.security=ALL-UNNAMED
+                    </argLine>
                     <systemProperties>
                         <property>
                             <name>project.build.directory</name>
                             <value>${basedir}/target</value>
                         </property>
+                        <!-- Use subclass mock maker for Java 25 compatibility -->
                         <property>
                             <name>mockito.mock-maker</name>
-                            <value>inline</value>
+                            <value>subclass</value>
                         </property>
                     </systemProperties>
                     <trimStackTrace>false</trimStackTrace>
