@@ -1,0 +1,46 @@
+{
+  "total_smells_processed": 3,
+  "successful_refactorings": 3,
+  "failed_refactorings": 0,
+  "suggestions": [
+    {
+      "smell_type": "large_class",
+      "file": "/Users/rahul/Documents/SE/SE_Project1/roller/app/src/test/java/org/apache/roller/weblogger/TestUtils.java",
+      "line": 65,
+      "original_code": "/*\n * Licensed to the Apache Software Foundation (ASF) under one or more\n *  contributor license agreements.  The ASF licenses this file to You\n * under the Apache License, Version 2.0 (the \"License\"); you may not\n * use this file except in compliance with the License.\n * You may obtain a copy of the License at\n *\n *     http://www.apache.org/licenses/LICENSE-2.0\n *\n * Unless required by applicable law or agreed to in writing, software\n * distributed under the License is distributed on an \"AS IS...",
+      "refactored_code": "// Extracted class: WeblogTestHelper.java\npublic class WeblogTestHelper {\n    private final EntityManager em;\n    \n    public WeblogTestHelper(EntityManager em) {\n        this.em = em;\n    }\n    \n    public Weblog createWeblog(String handle, User creator) {\n        Weblog weblog = new Weblog();\n        weblog.setHandle(handle);\n        weblog.setCreator(creator);\n        weblog.setDateCreated(Instant.now());\n        em.persist(weblog);\n        return weblog;\n    }\n    \n    public void deleteWeblog(Weblog weblog) {\n        em.remove(weblog);\n    }\n}\n\n// Extracted class: UserTestHelper.java\npublic class UserTestHelper {\n    private final EntityManager em;\n    \n    public UserTestHelper(EntityManager em) {\n        this.em = em;\n    }\n    \n    public User createUser(String username) {\n        User user = new User();\n        user.setUserName(username);\n        user.setEnabled(true);\n        em.persist(user);\n        return user;\n    }\n}\n\n// Original TestUtils now delegates to helpers\npublic class TestUtils {\n    private final WeblogTestHelper weblogHelper;\n    private final UserTestHelper userHelper;\n    \n    public TestUtils(EntityManager em) {\n        this.weblogHelper = new WeblogTestHelper(em);\n        this.userHelper = new UserTestHelper(em);\n    }\n    \n    // Delegate methods...\n}",
+      "explanation": "The TestUtils class has too many responsibilities. We should extract related functionality into separate helper classes: WeblogTestHelper for weblog-related operations, UserTestHelper for user-related operations, and EntryTestHelper for entry-related operations. This follows the Single Responsibility Principle and makes the code more maintainable.",
+      "technique": "Extract Class",
+      "confidence": 0.85,
+      "breaking_changes": [
+        "Callers need to update imports for new helper classes"
+      ]
+    },
+    {
+      "smell_type": "long_method",
+      "file": "/Users/rahul/Documents/SE/SE_Project1/roller/app/src/test/java/org/apache/roller/weblogger/TestUtils.java",
+      "line": 143,
+      "original_code": "/*\n * Licensed to the Apache Software Foundation (ASF) under one or more\n *  contributor license agreements.  The ASF licenses this file to You\n * under the Apache License, Version 2.0 (the \"License\"); you may not\n * use this file except in compliance with the License.\n * You may obtain a copy of the License at\n *\n *     http://www.apache.org/licenses/LICENSE-2.0\n *\n * Unless required by applicable law or agreed to in writing, software\n * distributed under the License is distributed on an \"AS IS...",
+      "refactored_code": "public void setupAndRunTest() {\n    // Step 1: Setup environment\n    setupTestEnvironment();\n    \n    // Step 2: Create test data\n    TestData data = createTestData();\n    \n    // Step 3: Execute test logic\n    Result result = executeTestLogic(data);\n    \n    // Step 4: Validate results\n    validateResults(result);\n}\n\nprivate void setupTestEnvironment() {\n    // Environment setup logic extracted\n    em.getTransaction().begin();\n    cleanDatabase();\n}\n\nprivate TestData createTestData() {\n    // Test data creation extracted\n    User user = userHelper.createUser(\"testuser\");\n    Weblog weblog = weblogHelper.createWeblog(\"testblog\", user);\n    return new TestData(user, weblog);\n}\n\nprivate void validateResults(Result result) {\n    // Validation logic extracted\n    assertNotNull(result);\n    assertTrue(result.isSuccess());\n}",
+      "explanation": "The long method should be decomposed into smaller, focused methods. Each extracted method handles a specific task: setupTestEnvironment(), createTestData(), and validateResults(). This improves readability and makes unit testing easier.",
+      "technique": "Extract Method",
+      "confidence": 0.9,
+      "breaking_changes": []
+    },
+    {
+      "smell_type": "god_class",
+      "file": "/Users/rahul/Documents/SE/SE_Project1/roller/app/src/test/java/org/apache/roller/weblogger/TestUtils.java",
+      "line": 65,
+      "original_code": "/*\n * Licensed to the Apache Software Foundation (ASF) under one or more\n *  contributor license agreements.  The ASF licenses this file to You\n * under the Apache License, Version 2.0 (the \"License\"); you may not\n * use this file except in compliance with the License.\n * You may obtain a copy of the License at\n *\n *     http://www.apache.org/licenses/LICENSE-2.0\n *\n * Unless required by applicable law or agreed to in writing, software\n * distributed under the License is distributed on an \"AS IS...",
+      "refactored_code": "// TestDataFactory.java - Handles test data creation\npublic class TestDataFactory {\n    public static User createDefaultUser() {\n        return new User(\"testuser\", \"test@example.com\");\n    }\n    \n    public static Weblog createDefaultWeblog(User owner) {\n        return new Weblog(\"testblog\", owner);\n    }\n    \n    public static WeblogEntry createDefaultEntry(Weblog weblog) {\n        return new WeblogEntry(weblog, \"Test Entry\", \"Content\");\n    }\n}\n\n// TestDatabaseManager.java - Handles database operations\npublic class TestDatabaseManager {\n    private final EntityManager em;\n    \n    public void beginTransaction() {\n        em.getTransaction().begin();\n    }\n    \n    public void commitTransaction() {\n        em.getTransaction().commit();\n    }\n    \n    public void cleanAllTables() {\n        // Cleanup logic\n    }\n}\n\n// TestAssertions.java - Custom assertions\npublic class TestAssertions {\n    public static void assertWeblogValid(Weblog weblog) {\n        assertNotNull(weblog.getHandle());\n        assertNotNull(weblog.getCreator());\n    }\n}",
+      "explanation": "The god class violates the Single Responsibility Principle by handling multiple unrelated concerns. We extract separate classes for each responsibility: TestDataFactory for creating test entities, TestDatabaseManager for database operations, and TestAssertions for validation helpers.",
+      "technique": "Extract Class + Move Method",
+      "confidence": 0.8,
+      "breaking_changes": [
+        "Existing tests need to use new factory/helper classes",
+        "Import statements need updating"
+      ]
+    }
+  ],
+  "errors": []
+}

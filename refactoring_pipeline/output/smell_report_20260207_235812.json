@@ -1,0 +1,76 @@
+{
+  "repository": "/Users/rahul/Documents/SE/SE_Project1/roller/app",
+  "scan_timestamp": "2026-02-07T23:58:12.252558",
+  "total_files_scanned": 5,
+  "total_smells_found": 3,
+  "smells_by_type": {
+    "large_class": 1,
+    "long_method": 1,
+    "god_class": 1
+  },
+  "smells": [
+    {
+      "smell_type": "large_class",
+      "severity": "high",
+      "location": {
+        "file_path": "/Users/rahul/Documents/SE/SE_Project1/roller/app/src/test/java/org/apache/roller/weblogger/TestUtils.java",
+        "start_line": 65,
+        "end_line": 65,
+        "class_name": "TestUtils",
+        "method_name": null
+      },
+      "description": "Class 'TestUtils' has 38 methods and 2 fields, exceeding thresholds.",
+      "metrics": {
+        "method_count": 38,
+        "field_count": 2
+      },
+      "suggested_refactoring": [
+        "Extract Class",
+        "Extract Subclass"
+      ],
+      "code_snippet": null
+    },
+    {
+      "smell_type": "long_method",
+      "severity": "medium",
+      "location": {
+        "file_path": "/Users/rahul/Documents/SE/SE_Project1/roller/app/src/test/java/org/apache/roller/weblogger/TestUtils.java",
+        "start_line": 143,
+        "end_line": 197,
+        "class_name": "TestUtils",
+        "method_name": "clearTestData"
+      },
+      "description": "Method 'clearTestData' has 55 lines, exceeding threshold of 50.",
+      "metrics": {
+        "lines_of_code": 55
+      },
+      "suggested_refactoring": [
+        "Extract Method",
+        "Decompose Conditional"
+      ],
+      "code_snippet": "    private static void clearTestData() throws Exception {\n\n        String scriptFile = \"junit-cleartables-mysql.sql\";\n\n        ClasspathDatabaseScriptProvider scriptProvider = new ClasspathDatabaseScriptProvider();\n        InputStream script = scriptProvider.getDatabaseScript(scriptFile);\n\n        if (script == null) {\n\n            System.out.println(\"File /dbscripts/\" + scriptFile\n                    + \" not found on class path.\");"
+    },
+    {
+      "smell_type": "god_class",
+      "severity": "high",
+      "location": {
+        "file_path": "/Users/rahul/Documents/SE/SE_Project1/roller/app/src/test/java/org/apache/roller/weblogger/TestUtils.java",
+        "start_line": 65,
+        "end_line": 65,
+        "class_name": "TestUtils",
+        "method_name": null
+      },
+      "description": "Class 'TestUtils' is a God Class with 815 LOC and 38 methods.",
+      "metrics": {
+        "lines_of_code": 815,
+        "method_count": 38
+      },
+      "suggested_refactoring": [
+        "Extract Class",
+        "Move Method",
+        "Move Field"
+      ],
+      "code_snippet": null
+    }
+  ]
+}
